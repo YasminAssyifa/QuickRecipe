@@ -16,6 +16,9 @@ class FavoriteScreen extends StatefulWidget {
 }
 
 class _FavoriteScreenState extends State<FavoriteScreen> {
+  // Each favorite is read once instead of on every rebuild of the list.
+  final Map<String, Future<DocumentSnapshot>> _recipes = {};
+
   @override
   Widget build(BuildContext context) {
     final provider = FavoriteProvider.of(context);
@@ -71,26 +74,41 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
                 String favorite = favoriteItems[index];
 
                 return FutureBuilder<DocumentSnapshot>(
-                  future: FirebaseFirestore.instance
+                  future: _recipes[favorite] ??= FirebaseFirestore.instance
                       .collection("Complete-Flutter-App")
                       .doc(favorite)
                       .get(),
                   builder: (context, snapshot) {
+                    // An empty space the size of a card while the recipe
+                    // loads, so the list does not jump.
                     if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
+                      return const SizedBox(height: 110);
                     }
 
                     if (snapshot.hasError)
                       return ListTile(
                         title: const Text('Unable to load recipe'),
                         trailing: TextButton(
-                          onPressed: () => setState(() {}),
+                          onPressed: () => setState(() {
+                            _recipes.remove(favorite);
+                          }),
                           child: const Text('Try again'),
                         ),
                       );
                     if (snapshot.hasData && !snapshot.data!.exists)
-                      return const ListTile(
-                        title: Text('This recipe is no longer available.'),
+                      return ListTile(
+                        title: const Text(
+                          'This recipe is no longer available.',
+                        ),
+                        trailing: TextButton(
+                          onPressed: () async {
+                            await provider.toggleFavorite(snapshot.data!);
+                            if (context.mounted && provider.error != null) {
+                              showMessage(context, provider.error!);
+                            }
+                          },
+                          child: const Text('Remove'),
+                        ),
                       );
                     if (!snapshot.hasData || snapshot.data == null) {
                       return const Center(
@@ -131,17 +149,14 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
                               child: Row(
                                 children: [
                                   // Recipe image
-                                  Container(
+                                  RecipePhoto(
                                     width: 100,
                                     height: 80,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(20),
-                                      image: DecorationImage(
-                                        fit: BoxFit.cover,
-                                        image: NetworkImage(
-                                          favoriteItem['image'],
-                                        ),
-                                      ),
+                                    radius: 20,
+                                    image: listImage(
+                                      context,
+                                      favoriteItem['image'],
+                                      150,
                                     ),
                                   ),
 
@@ -211,26 +226,42 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
                           ),
                         ),
 
+                        // The padding widens the tap area to 48 x 48 while
+                        // the icon stays where it was.
                         Positioned(
-                          top: 50,
-                          right: 35,
+                          top: 38,
+                          right: 23,
                           child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
                             onTap: () async {
                               if (!await confirmRemoval(
                                     context,
                                     favoriteItem['name'].toString(),
+                                    title: 'Remove from favorites?',
+                                    message:
+                                        '"${favoriteItem['name']}" will be removed '
+                                        'from your favorites. You can save it '
+                                        'again anytime.',
+                                    action: 'Remove',
                                   ) ||
                                   !context.mounted)
                                 return;
                               await provider.toggleFavorite(favoriteItem);
-                              if (context.mounted)
+                              // The removed card is already gone at this
+                              // point, so the message uses the screen's
+                              // context, which is still on screen.
+                              if (mounted) {
                                 showMessage(
-                                  context,
+                                  this.context,
                                   provider.error ?? 'Favorite removed.',
-                                  isError: false,
+                                  isError: provider.error != null,
                                 );
+                              }
                             },
-                            child: const Icon(Icons.delete, color: Colors.red),
+                            child: const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: Icon(Icons.delete, color: Colors.red),
+                            ),
                           ),
                         ),
                       ],

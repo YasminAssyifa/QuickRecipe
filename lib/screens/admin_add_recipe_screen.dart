@@ -7,21 +7,6 @@ import 'package:quick_recipe/services/kitchen_repository.dart' show amountText;
 import 'package:quick_recipe/widgets/shared_widgets.dart';
 import 'package:quick_recipe/services/recipe_admin_repository.dart';
 
-const _tagLabels = {
-  'vegetarian': 'Vegetarian',
-  'pedas': 'Spicy',
-  'hemat': 'Budget-friendly',
-  'bekal': 'Lunchbox',
-  'ramah-anak': 'Kid-friendly',
-};
-const _allergenLabels = {
-  'telur': 'Egg',
-  'susu': 'Milk',
-  'kacang': 'Nuts',
-  'seafood': 'Seafood',
-  'gluten': 'Gluten',
-};
-
 class AdminAddRecipeScreen extends StatefulWidget {
   const AdminAddRecipeScreen({super.key, this.recipe});
 
@@ -513,7 +498,7 @@ class _AdminAddRecipeScreenState extends State<AdminAddRecipeScreen> {
                 _buildChipSection(
                   title: 'Recipe Tags',
                   description: 'Select tags that describe this recipe.',
-                  labels: _tagLabels,
+                  labels: recipeTagLabels,
                   selected: selectedTags,
                 ),
                 const SizedBox(height: 28),
@@ -522,7 +507,7 @@ class _AdminAddRecipeScreenState extends State<AdminAddRecipeScreen> {
                 _buildChipSection(
                   title: 'Allergens',
                   description: 'Select every allergen this recipe contains.',
-                  labels: _allergenLabels,
+                  labels: recipeAllergenLabels,
                   selected: selectedAllergens,
                 ),
                 const SizedBox(height: 28),

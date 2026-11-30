@@ -51,20 +51,15 @@ class _StepScreenState extends State<StepScreen> {
             right: 0,
             child: Hero(
               tag: widget.documentSnapshot['image'],
-              child: Container(
+              child: RecipePhoto(
                 height: MediaQuery.of(context).size.height / 3,
-                decoration: BoxDecoration(
-                  image: DecorationImage(
-                    fit: BoxFit.cover,
-                    image: NetworkImage(widget.documentSnapshot['image']),
-                  ),
-                ),
+                image: NetworkImage(widget.documentSnapshot['image']),
               ),
             ),
           ),
 
           Positioned(
-            top: 45,
+            top: MediaQuery.paddingOf(context).top + 21,
             left: 10,
             child: MyIconButton(
               icon: Icons.arrow_back_ios_new,
@@ -118,7 +113,12 @@ class _StepScreenState extends State<StepScreen> {
                   const SizedBox(height: 15),
 
                   Expanded(
+                    // Bottom padding keeps the end of a long step above the
+                    // navigation bar that overlaps this area.
                     child: SingleChildScrollView(
+                      padding: EdgeInsets.only(
+                        bottom: 140 + MediaQuery.paddingOf(context).bottom,
+                      ),
                       child: Center(
                         child: Text(
                           steps[currentStep].toString(),
@@ -143,7 +143,12 @@ class _StepScreenState extends State<StepScreen> {
             right: 0,
             bottom: 0,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(20, 15, 20, 20),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                15,
+                20,
+                20 + MediaQuery.paddingOf(context).bottom,
+              ),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: const BorderRadius.vertical(

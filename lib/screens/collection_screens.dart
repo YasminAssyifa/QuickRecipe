@@ -472,3 +472,113 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
     ),
   );
 }
+
+/// Bottom sheet on a recipe page to add the recipe to collections or take
+/// it out of them.
+class CollectionPickerSheet extends StatefulWidget {
+  const CollectionPickerSheet({super.key, required this.recipeId});
+  final String recipeId;
+
+  @override
+  State<CollectionPickerSheet> createState() => _CollectionPickerSheetState();
+}
+
+class _CollectionPickerSheetState extends State<CollectionPickerSheet> {
+  late final KitchenRepository _repo;
+  late Future<List<RecipeCollection>> _future;
+  final Set<String> _saving = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _repo = context.read<KitchenRepository?>()!;
+    _future = _repo.collections();
+  }
+
+  void _reload() => setState(() {
+    _future = _repo.collections();
+  });
+
+  Future<void> _toggle(RecipeCollection item, bool add) async {
+    setState(() => _saving.add(item.id));
+    try {
+      await _repo.saveCollection(
+        RecipeCollection(
+          id: item.id,
+          name: item.name,
+          notes: item.notes,
+          recipeIds: [
+            for (final id in item.recipeIds)
+              if (id != widget.recipeId) id,
+            if (add) widget.recipeId,
+          ],
+        ),
+        create: false,
+      );
+      if (mounted) _reload();
+    } catch (error) {
+      if (mounted) showMessage(context, messageFor(error), isError: true);
+    } finally {
+      if (mounted) setState(() => _saving.remove(item.id));
+    }
+  }
+
+  Future<void> _create() async {
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const CollectionFormScreen()),
+    );
+    if (mounted) _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Save to collection',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Flexible(
+            child: LoadPanel<List<RecipeCollection>>(
+              future: _future,
+              retry: _reload,
+              builder: (items) => ListView(
+                shrinkWrap: true,
+                children: [
+                  if (items.isEmpty)
+                    Text(
+                      'No collections yet.',
+                      style: TextStyle(color: Colors.grey.shade600),
+                    ),
+                  for (final item in items)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(item.name),
+                      value: item.recipeIds.contains(widget.recipeId),
+                      onChanged: _saving.contains(item.id)
+                          ? null
+                          : (checked) => _toggle(item, checked == true),
+                    ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _create,
+                      icon: const Icon(Icons.add),
+                      label: const Text('New collection'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}

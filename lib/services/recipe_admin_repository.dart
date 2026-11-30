@@ -5,6 +5,22 @@ const categoryCollection = 'App-Category';
 const recipeTags = ['vegetarian', 'pedas', 'hemat', 'bekal', 'ramah-anak'];
 const recipeAllergens = ['telur', 'susu', 'kacang', 'seafood', 'gluten'];
 
+/// Names shown to people for the stored tag and allergen values.
+const recipeTagLabels = {
+  'vegetarian': 'Vegetarian',
+  'pedas': 'Spicy',
+  'hemat': 'Budget-friendly',
+  'bekal': 'Lunchbox',
+  'ramah-anak': 'Kid-friendly',
+};
+const recipeAllergenLabels = {
+  'telur': 'Egg',
+  'susu': 'Milk',
+  'kacang': 'Nuts',
+  'seafood': 'Seafood',
+  'gluten': 'Gluten',
+};
+
 /// Recipe fields edited in the admin form. Ingredient amounts are grams for
 /// one serving, the format every recipe in the catalog uses.
 class RecipeDraft {
