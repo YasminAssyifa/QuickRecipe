@@ -44,6 +44,42 @@ class _AdminAddRecipeScreenState extends State<AdminAddRecipeScreen> {
 
   bool get _editing => widget.recipe != null;
 
+  /// Everything the form holds, to tell whether there are unsaved changes.
+  String _snapshot() => [
+    for (final controller in [
+      _nameController,
+      _imageController,
+      _imageCreditController,
+      _calController,
+      _calNoteController,
+      _timeController,
+      _ingredientsNameController,
+      _ingredientsAmountController,
+      _stepController,
+    ])
+      controller.text,
+    selectedCategory ?? '',
+    (selectedTags.toList()..sort()).join(','),
+    (selectedAllergens.toList()..sort()).join(','),
+  ].join('|');
+  late final String _initial;
+
+  /// Leaving with unsaved changes asks first, so typed data is not lost by
+  /// an accidental back press.
+  Future<void> _leave() async {
+    if (_snapshot() != _initial &&
+        !await confirmRemoval(
+          context,
+          'changes',
+          title: 'Discard changes?',
+          message: 'Your changes to this recipe have not been saved.',
+          action: 'Discard',
+        )) {
+      return;
+    }
+    if (mounted) Navigator.pop(context);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -67,6 +103,7 @@ class _AdminAddRecipeScreenState extends State<AdminAddRecipeScreen> {
       selectedTags.addAll(draft.tags.where(recipeTags.contains));
       selectedAllergens.addAll(draft.allergens.where(recipeAllergens.contains));
     }
+    _initial = _snapshot();
   }
 
   Future<List<String>> _loadCategories() async {
@@ -329,220 +366,243 @@ class _AdminAddRecipeScreenState extends State<AdminAddRecipeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: kbackgroundColor,
-      appBar: AppBar(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_saving) _leave();
+      },
+      child: Scaffold(
         backgroundColor: kbackgroundColor,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        foregroundColor: Colors.black,
-        title: Text(
-          _editing ? 'Edit Recipe' : 'Add Recipe',
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        appBar: AppBar(
+          backgroundColor: kbackgroundColor,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          foregroundColor: Colors.black,
+          title: Text(
+            _editing ? 'Edit Recipe' : 'Add Recipe',
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
         ),
-      ),
-      body: LoadPanel<List<String>>(
-        future: _categories,
-        retry: () => setState(() {
-          _categories = _loadCategories();
-        }),
-        builder: (categories) => Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Recipe Information',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 16),
-
-                // Recipe name
-                _buildTextField(
-                  label: 'Recipe Name',
-                  controller: _nameController,
-                  hint: 'Enter recipe name',
-                  validator: _validateName,
-                ),
-                const SizedBox(height: 16),
-
-                // Category dropdown
-                DropdownButtonFormField<String>(
-                  initialValue: selectedCategory,
-                  decoration: _inputDecoration('Category'),
-                  hint: const Text('Select category'),
-                  items: categories.map((category) {
-                    return DropdownMenuItem(
-                      value: category,
-                      child: Text(category),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      selectedCategory = value;
-                    });
-                  },
-                  validator: (value) {
-                    if (value == null) {
-                      return 'Please select a category.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-
-                // Image URL
-                _buildTextField(
-                  label: 'Image',
-                  controller: _imageController,
-                  hint: 'Enter image URL',
-                  keyboardType: TextInputType.url,
-                  validator: _validateImage,
-                ),
-                const SizedBox(height: 16),
-
-                // Image credit
-                _buildTextField(
-                  label: 'Image Credit (optional)',
-                  controller: _imageCreditController,
-                  hint: 'e.g. Photo by the team',
-                  validator: _validateOptional,
-                ),
-                const SizedBox(height: 16),
-
-                // Calories and cooking time
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _buildTextField(
-                        label: 'Calories (cal)',
-                        controller: _calController,
-                        hint: 'e.g. 250',
-                        keyboardType: TextInputType.number,
-                        validator: _validateNumber('Calories', 5000),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildTextField(
-                        label: 'Cooking Time (min)',
-                        controller: _timeController,
-                        hint: 'e.g. 30',
-                        keyboardType: TextInputType.number,
-                        validator: _validateNumber('Cooking time', 1440),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                // Calorie note
-                _buildTextField(
-                  label: 'Calorie Note (optional)',
-                  controller: _calNoteController,
-                  hint: 'e.g. Estimated per serving',
-                  validator: _validateOptional,
-                ),
-                const SizedBox(height: 28),
-
-                // Ingredients section
-                const Text(
-                  'Ingredients',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Amounts are in grams for one serving, in the same order as the ingredients.',
-                  style: TextStyle(color: Colors.grey, fontSize: 13),
-                ),
-                const SizedBox(height: 16),
-
-                _buildTextField(
-                  label: 'Ingredients Name',
-                  controller: _ingredientsNameController,
-                  hint: 'Enter ingredients, one per line',
-                  maxLines: 4,
-                  validator: _validateIngredients,
-                ),
-                const SizedBox(height: 16),
-
-                _buildTextField(
-                  label: 'Ingredients Amount (g)',
-                  controller: _ingredientsAmountController,
-                  hint: 'Enter amounts, one per line',
-                  maxLines: 4,
-                  validator: _validateAmounts,
-                ),
-                const SizedBox(height: 28),
-
-                // Cooking instructions
-                const Text(
-                  'Cooking Instructions',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 16),
-
-                _buildTextField(
-                  label: 'Cooking Steps',
-                  controller: _stepController,
-                  hint: 'Write cooking instructions, one step per line',
-                  maxLines: 5,
-                  validator: _validateSteps,
-                ),
-                const SizedBox(height: 28),
-
-                // Recipe tags
-                _buildChipSection(
-                  title: 'Recipe Tags',
-                  description: 'Select tags that describe this recipe.',
-                  labels: recipeTagLabels,
-                  selected: selectedTags,
-                ),
-                const SizedBox(height: 28),
-
-                // Allergens
-                _buildChipSection(
-                  title: 'Allergens',
-                  description: 'Select every allergen this recipe contains.',
-                  labels: recipeAllergenLabels,
-                  selected: selectedAllergens,
-                ),
-                const SizedBox(height: 28),
-
-                // Save button
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _saving ? null : _saveRecipe,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: kprimaryColor,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: _saving
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text(
-                            'Save Recipe',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+        body: LoadPanel<List<String>>(
+          future: _categories,
+          retry: () => setState(() {
+            _categories = _loadCategories();
+          }),
+          builder: (categories) => Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Recipe Information',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                ),
-                const SizedBox(height: 20),
-              ],
+                  const SizedBox(height: 16),
+
+                  // Recipe name
+                  _buildTextField(
+                    label: 'Recipe Name',
+                    controller: _nameController,
+                    hint: 'Enter recipe name',
+                    validator: _validateName,
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Category dropdown
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedCategory,
+                    decoration: _inputDecoration('Category'),
+                    hint: const Text('Select category'),
+                    items: categories.map((category) {
+                      return DropdownMenuItem(
+                        value: category,
+                        child: Text(category),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        selectedCategory = value;
+                      });
+                    },
+                    validator: (value) {
+                      if (value == null) {
+                        return 'Please select a category.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Image URL
+                  _buildTextField(
+                    label: 'Image',
+                    controller: _imageController,
+                    hint: 'Enter image URL',
+                    keyboardType: TextInputType.url,
+                    validator: _validateImage,
+                  ),
+                  // Preview of the photo at the URL, so a wrong link shows
+                  // before the recipe is saved.
+                  ListenableBuilder(
+                    listenable: _imageController,
+                    builder: (context, _) {
+                      final url = _imageController.text.trim();
+                      if (!url.startsWith('http')) return const SizedBox();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: RecipePhoto(
+                          image: NetworkImage(url),
+                          height: 140,
+                          radius: 12,
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Image credit
+                  _buildTextField(
+                    label: 'Image Credit (optional)',
+                    controller: _imageCreditController,
+                    hint: 'e.g. Photo by the team',
+                    validator: _validateOptional,
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Calories and cooking time
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _buildTextField(
+                          label: 'Calories (cal)',
+                          controller: _calController,
+                          hint: 'e.g. 250',
+                          keyboardType: TextInputType.number,
+                          validator: _validateNumber('Calories', 5000),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildTextField(
+                          label: 'Cooking Time (min)',
+                          controller: _timeController,
+                          hint: 'e.g. 30',
+                          keyboardType: TextInputType.number,
+                          validator: _validateNumber('Cooking time', 1440),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Calorie note
+                  _buildTextField(
+                    label: 'Calorie Note (optional)',
+                    controller: _calNoteController,
+                    hint: 'e.g. Estimated per serving',
+                    validator: _validateOptional,
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Ingredients section
+                  const Text(
+                    'Ingredients',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Amounts are in grams for one serving, in the same order as the ingredients.',
+                    style: TextStyle(color: Colors.grey, fontSize: 13),
+                  ),
+                  const SizedBox(height: 16),
+
+                  _buildTextField(
+                    label: 'Ingredients Name',
+                    controller: _ingredientsNameController,
+                    hint: 'Enter ingredients, one per line',
+                    maxLines: 4,
+                    validator: _validateIngredients,
+                  ),
+                  const SizedBox(height: 16),
+
+                  _buildTextField(
+                    label: 'Ingredients Amount (g)',
+                    controller: _ingredientsAmountController,
+                    hint: 'Enter amounts, one per line',
+                    maxLines: 4,
+                    validator: _validateAmounts,
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Cooking instructions
+                  const Text(
+                    'Cooking Instructions',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 16),
+
+                  _buildTextField(
+                    label: 'Cooking Steps',
+                    controller: _stepController,
+                    hint: 'Write cooking instructions, one step per line',
+                    maxLines: 5,
+                    validator: _validateSteps,
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Recipe tags
+                  _buildChipSection(
+                    title: 'Recipe Tags',
+                    description: 'Select tags that describe this recipe.',
+                    labels: recipeTagLabels,
+                    selected: selectedTags,
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Allergens
+                  _buildChipSection(
+                    title: 'Allergens',
+                    description: 'Select every allergen this recipe contains.',
+                    labels: recipeAllergenLabels,
+                    selected: selectedAllergens,
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Save button
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _saving ? null : _saveRecipe,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: kprimaryColor,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: _saving
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text(
+                              'Save Recipe',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+              ),
             ),
           ),
         ),

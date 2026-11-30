@@ -163,6 +163,32 @@ void main() {
     expect(find.text('Recipe updated.'), findsOneWidget);
   });
 
+  testWidgets('Leaving the form with unsaved changes asks first', (
+    tester,
+  ) async {
+    final repo = FakeRecipeAdmin();
+    await open(tester, repo, const AdminAddRecipeScreen());
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Open'), findsOneWidget);
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field('Recipe Name'), 'Tempe Orek');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add Recipe'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open'), findsOneWidget);
+    expect(repo.created, isEmpty);
+  });
+
   testWidgets('Category load failure offers retry', (tester) async {
     final repo = FakeRecipeAdmin()..failLoad = true;
     await open(tester, repo, const AdminAddRecipeScreen());
@@ -205,6 +231,28 @@ void listTests() {
     await tester.pumpAndSettle();
     expect(repo.updated['b']!.name, 'Tempe Orek Pedas');
     expect(find.text('Recipe List'), findsOneWidget);
+  });
+
+  testWidgets('Recipe list search filters by name', (tester) async {
+    final repo = FakeRecipeAdmin()
+      ..catalog = [
+        sampleRecipe('a', 'Tahu Kecap'),
+        sampleRecipe('b', 'Tempe Orek'),
+      ];
+    await open(tester, repo, const AdminRecipeListScreen());
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Search recipes'),
+      'orek',
+    );
+    await tester.pump();
+    expect(find.text('Tempe Orek'), findsOneWidget);
+    expect(find.text('Tahu Kecap'), findsNothing);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Search recipes'),
+      'rendang',
+    );
+    await tester.pump();
+    expect(find.text('No recipes match your search.'), findsOneWidget);
   });
 
   testWidgets('Recipe list deletes only after confirmation', (tester) async {
