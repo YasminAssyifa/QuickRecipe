@@ -88,4 +88,21 @@ class FakeAccounts implements AccountRepository {
     current = null;
     controller.add(null);
   }
+
+  final resetRequests = <String>[];
+  @override
+  Future<void> resetPassword(String login) async {
+    resetRequests.add(login);
+  }
+
+  @override
+  Future<void> deleteAccount(Account account, String password) async {
+    final entry = users.entries.where((e) => e.value.email == account.email);
+    if (entry.isEmpty || entry.first.value.password != password) {
+      throw FirebaseAuthException(code: 'invalid-credential');
+    }
+    users.remove(entry.first.key);
+    current = null;
+    controller.add(null);
+  }
 }

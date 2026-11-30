@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:quick_recipe/utils/constants.dart';
 import 'package:provider/provider.dart';
 import 'package:quick_recipe/providers/profile_provider.dart';
+import 'package:quick_recipe/widgets/shared_widgets.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -49,6 +50,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _signOut() async {
     final account = context.read<ProfileProvider>();
+    if (!await confirmRemoval(
+          context,
+          'account',
+          title: 'Sign out?',
+          message: 'You can sign in again anytime.',
+          action: 'Sign out',
+        ) ||
+        !mounted) {
+      return;
+    }
     await account.signOut();
     if (!mounted) return;
     if (account.uid == null) {
@@ -56,6 +67,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(account.error ?? 'Unable to sign out.')),
+      );
+    }
+  }
+
+  Future<void> _deleteAccount() async {
+    final account = context.read<ProfileProvider>();
+    final password = await showDialog<String>(
+      context: context,
+      builder: (_) => const _DeleteAccountDialog(),
+    );
+    if (password == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final success = await account.deleteAccount(password);
+    if (success) {
+      navigator.popUntil((route) => route.isFirst);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Your account has been deleted.')),
+      );
+    } else {
+      messenger.showSnackBar(
+        SnackBar(content: Text(account.error ?? 'Unable to delete account.')),
       );
     }
   }
@@ -93,14 +126,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 style: TextStyle(fontSize: 15, color: Colors.grey.shade600),
               ),
               const SizedBox(height: 28),
+              const Text('Name', style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
               TextFormField(
                 controller: _name,
                 enabled: !account.busy,
                 textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _save(),
                 maxLength: 60,
                 decoration: InputDecoration(
-                  labelText: 'Name',
+                  hintText: 'Enter your name',
+                  prefixIcon: const Icon(Icons.person_outline),
                   counterText: '',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -111,14 +148,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     : null,
               ),
               const SizedBox(height: 20),
+              const Text(
+                'Email',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              // Shown greyed out: the email cannot be changed here.
               TextFormField(
                 controller: _email,
-                readOnly: true,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _save(),
+                enabled: false,
                 decoration: InputDecoration(
-                  labelText: 'Email',
+                  prefixIcon: const Icon(Icons.email_outlined),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -137,7 +177,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   child: account.busy
-                      ? const CircularProgressIndicator()
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : const Text(
                           'Save profile',
                           style: TextStyle(
@@ -152,10 +196,75 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onPressed: account.busy ? null : _signOut,
                 child: const Text('Sign out'),
               ),
+              // Admin accounts are managed in Firebase, so they cannot delete
+              // themselves here.
+              if (!account.isAdmin)
+                TextButton(
+                  onPressed: account.busy ? null : _deleteAccount,
+                  style: TextButton.styleFrom(foregroundColor: Colors.red),
+                  child: const Text('Delete account'),
+                ),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog();
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _password = TextEditingController();
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Delete account?'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'Your profile, favorites, fridge, collections and chat history will '
+          'be deleted. This cannot be undone.',
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _password,
+          obscureText: true,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: 'Password',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      ListenableBuilder(
+        listenable: _password,
+        builder: (context, _) => TextButton(
+          onPressed: _password.text.isEmpty
+              ? null
+              : () => Navigator.pop(context, _password.text),
+          style: TextButton.styleFrom(foregroundColor: Colors.red),
+          child: const Text('Delete'),
+        ),
+      ),
+    ],
+  );
 }
