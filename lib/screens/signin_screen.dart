@@ -37,6 +37,32 @@ class _SigninScreenState extends State<SigninScreen> {
     }
   }
 
+  Future<void> _resetPassword() async {
+    final account = context.read<ProfileProvider>();
+    final login = loginController.text.trim();
+    // A new message replaces the previous one instead of waiting behind it.
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    if (login.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Enter your email or username first.')),
+      );
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    final success = await account.resetPassword(login);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            success
+                ? 'If this account exists, a password reset email has been sent.'
+                : account.error ?? 'Please try again.',
+          ),
+        ),
+      );
+  }
+
   bool isPasswordVisible = false;
 
   @override
@@ -151,7 +177,23 @@ class _SigninScreenState extends State<SigninScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 30),
+                const SizedBox(height: 12),
+
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: GestureDetector(
+                    onTap: account.busy ? null : _resetPassword,
+                    child: Text(
+                      'Forgot password?',
+                      style: TextStyle(
+                        color: kprimaryColor,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 18),
 
                 SizedBox(
                   width: double.infinity,

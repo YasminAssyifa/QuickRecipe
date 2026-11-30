@@ -21,9 +21,8 @@ String accountError(Object error) {
       'too-many-requests' =>
         'Too many attempts. Please wait before trying again.',
       'operation-not-allowed' || 'configuration-not-found' =>
-        'Sign-in is unavailable. Enable Email/Password sign-in in Firebase.',
-      'permission-denied' =>
-        'Your account cannot access this data. Check the Firestore rules.',
+        'Sign-in is unavailable right now. Please try again later.',
+      'permission-denied' => 'Your account cannot access this data.',
       'user-disabled' => 'This account has been disabled.',
       _ => 'The request failed. Please try again.',
     };
@@ -154,6 +153,49 @@ class ProfileProvider extends ChangeNotifier {
     try {
       await _repository.saveName(_account!, name.trim());
       _name = name.trim();
+      return true;
+    } catch (failure) {
+      error = accountError(failure);
+      return false;
+    } finally {
+      busy = false;
+      _notify();
+    }
+  }
+
+  /// Sends a password reset email. Returns false and sets [error] when the
+  /// request fails.
+  Future<bool> resetPassword(String login) async {
+    if (busy) return false;
+    busy = true;
+    error = null;
+    _notify();
+    try {
+      await _repository.resetPassword(login.trim());
+      return true;
+    } catch (failure) {
+      error = accountError(failure);
+      return false;
+    } finally {
+      busy = false;
+      _notify();
+    }
+  }
+
+  Future<bool> deleteAccount(String password) async {
+    final account = _account;
+    if (busy || account == null) return false;
+    busy = true;
+    error = null;
+    _notify();
+    try {
+      await _repository.deleteAccount(account, password);
+      _account = _repository.current;
+      _generation++;
+      _name = '';
+      _username = '';
+      _role = 'user';
+      ready = false;
       return true;
     } catch (failure) {
       error = accountError(failure);

@@ -4,13 +4,13 @@ Banyak orang, terutama yang memasak untuk diri sendiri, sering bingung menentuka
 
 ## Fitur
 
-- **Akun**: daftar dengan nama, username, email, dan password, lalu masuk memakai email atau username. Ada dua peran: **user** masuk ke aplikasi utama, **admin** masuk ke halaman admin. Profil menyediakan edit nama dan Sign Out.
-- **Home, pencarian, kategori, detail resep**: atur jumlah porsi dan ikuti langkah memasak satu per satu.
+- **Akun**: daftar dengan nama, username, email, dan password, lalu masuk memakai email atau username. Lupa password dikirimi email reset. Ada dua peran: **user** masuk ke aplikasi utama, **admin** masuk ke halaman admin. Profil menyediakan edit nama, Sign Out, dan hapus akun beserta seluruh datanya.
+- **Home, pencarian, kategori, detail resep**: baris Quick & Easy (maksimal 30 menit), Budget-friendly, Light meals (maksimal 400 Cal), dan Vegetarian mengikuti kategori yang dipilih. Pencarian mencakup nama resep dan nama bahan di semua kategori. Detail resep menampilkan tag dan alergen, mengatur jumlah porsi, dan memandu langkah memasak satu per satu.
 - **Favorite**: simpan resep favorit per pengguna.
-- **Fridge**: tambah, ubah, dan hapus bahan (nama, jumlah, satuan, kelompok, catatan), dengan filter per kelompok. Tombol **Pakai bahan** memilih beberapa bahan dan mengurangi stok setelah konfirmasi. Stok nol tampil sebagai Habis.
+- **Fridge**: tambah, ubah, dan hapus bahan (nama, jumlah, satuan, kelompok, catatan), dengan filter per kelompok. Tombol **Use ingredients** memilih beberapa bahan dan mengurangi stok setelah konfirmasi. Stok nol tampil sebagai *Out of stock*.
 - **Find recipes**: mencocokkan bahan yang stoknya lebih dari nol dengan resep, termasuk beberapa alias Indonesia/Inggris, dan menampilkan bahan yang tersedia dan yang kurang.
 - **Koleksi**: kelompokkan resep ke folder bernama lewat ikon folder di Favorite/Fridge. Satu resep bisa masuk beberapa koleksi, dan menghapus koleksi tidak menghapus resep.
-- **AI Preview**: tombol logo bulat yang bisa digeser menuju tampilan chatbot. Belum ada backend AI; percakapan tidak dikirim maupun disimpan.
+- **QuickRecipe AI**: tombol logo bulat yang bisa digeser membuka chat untuk mencari resep, memakai isi kulkas, info resep, bahan pengganti, daftar belanja, dan rencana menu. Riwayat chat tersimpan per akun dan bisa dihapus.
 
 ## Tim
 
@@ -38,13 +38,13 @@ flutter pub get
 flutter run
 ```
 
-Pilih perangkat Android dan pastikan terhubung ke internet (untuk Firebase dan gambar resep). Untuk membuat APK debug:
+Pilih perangkat Android dan pastikan terhubung ke internet (untuk Firebase dan gambar resep). Untuk membuat APK yang dibagikan ke penguji:
 
 ```powershell
-flutter build apk --debug
+flutter build apk --release
 ```
 
-Hasil: `build/app/outputs/flutter-apk/app-debug.apk`.
+Hasil: `build/app/outputs/flutter-apk/app-release.apk`. APK debug jauh lebih lambat dan hanya untuk pengembangan.
 
 Konfigurasi Firebase client (`quickrecipe-00`) sudah ada di `android/app/google-services.json` dan `lib/firebase_options.dart`. Jangan menambahkan password, token, atau service-account JSON ke repository.
 
@@ -65,7 +65,7 @@ Konfigurasi Firebase client (`quickrecipe-00`) sudah ada di `android/app/google-
 
 | Path | Isi |
 |---|---|
-| `Complete-Flutter-App/{recipeId}` | Katalog resep (26 resep) |
+| `Complete-Flutter-App/{recipeId}` | Katalog resep |
 | `App-Category/{categoryId}` | Kategori: Breakfast, Lunch, Dinner, Snack, Dessert (+ All untuk filter) |
 | `users/{uid}` | Nama, email, username, dan peran (`user` atau `admin`) |
 | `usernames/{username}` | Penghubung username ke akun untuk login dengan username |
@@ -73,12 +73,13 @@ Konfigurasi Firebase client (`quickrecipe-00`) sudah ada di `android/app/google-
 | `users/{uid}/fridge/{itemId}` | Bahan di kulkas |
 | `users/{uid}/stockOperations/{operationId}` | Penanda transaksi agar stok tidak berkurang dua kali |
 | `users/{uid}/collections/{collectionId}` | Nama, catatan, dan daftar ID resep |
+| `users/{uid}/aiChats/{chatId}` | Riwayat chat QuickRecipe AI |
 
-Data pengguna hanya bisa diakses oleh UID pemiliknya, sedangkan katalog resep hanya bisa dibaca oleh pengguna yang sudah login (lihat `firestore.rules`). Foto resep tambahan bersumber dari [TheMealDB](https://www.themealdb.com/api.php), dan nilai kalori hanyalah data contoh.
+Data pengguna hanya bisa diakses oleh UID pemiliknya, sedangkan katalog resep hanya bisa dibaca oleh pengguna yang sudah login (lihat `firestore.rules`). Foto resep bersumber dari [Wikimedia Commons](https://commons.wikimedia.org) dan [TheMealDB](https://www.themealdb.com/api.php); penulis dan lisensi tiap foto dicatat di field `imageAttribution`. Nilai kalori adalah perkiraan per porsi.
 
 ## Mengelola resep
 
-Resep ditambah, diubah, dan dihapus oleh akun admin lewat dashboard (Add recipe → Recipe List).
+Resep ditambah, diubah, dan dihapus oleh akun admin lewat dashboard (Manage recipes → Recipe List).
 
 ## Pengujian
 

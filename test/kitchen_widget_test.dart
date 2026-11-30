@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:provider/provider.dart';
 import 'package:quick_recipe/services/kitchen_repository.dart';
 import 'package:quick_recipe/screens/fridge_screen.dart';
@@ -10,6 +11,7 @@ import 'package:quick_recipe/screens/recipe_matches_screen.dart';
 import 'package:quick_recipe/screens/ai_screen.dart';
 import 'package:quick_recipe/services/chat_repository.dart';
 import 'package:quick_recipe/screens/use_ingredients_screen.dart';
+import 'package:quick_recipe/widgets/shared_widgets.dart';
 
 import 'support/fake_ai.dart';
 import 'support/fake_kitchen.dart';
@@ -163,23 +165,23 @@ void main() {
       final repo = FakeKitchen()..items = [sample()];
       await tester.pumpWidget(host(repo, const FridgeScreen()));
       await tester.pumpAndSettle();
-      await click(tester, 'Pakai bahan');
-      await click(tester, 'Tinjau pemakaian');
-      expect(find.text('Pilih minimal satu bahan.'), findsOneWidget);
+      await click(tester, 'Use ingredients');
+      await click(tester, 'Review usage');
+      expect(find.text('Select at least one ingredient.'), findsOneWidget);
       await tester.tap(find.byType(CheckboxListTile));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), '3');
-      await click(tester, 'Tinjau pemakaian');
-      expect(find.text('Maksimal 2 pcs.'), findsOneWidget);
+      await click(tester, 'Review usage');
+      expect(find.text('Maximum 2 pcs.'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField), '2');
-      await click(tester, 'Tinjau pemakaian');
-      await click(tester, 'Batal');
+      await click(tester, 'Review usage');
+      await click(tester, 'Cancel');
       expect(repo.items.single.amount, 2);
-      await click(tester, 'Tinjau pemakaian');
-      await click(tester, 'Konfirmasi');
+      await click(tester, 'Review usage');
+      await click(tester, 'Confirm');
       expect(find.byType(UseIngredientsScreen), findsNothing);
       expect(repo.items.single.amount, 0);
-      expect(find.text('Habis'), findsOneWidget);
+      expect(find.text('Out of stock'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -189,7 +191,7 @@ void main() {
     final repo = FakeKitchen();
     await tester.pumpWidget(host(repo, const FridgeFormScreen()));
     expect(find.byType(TextFormField), findsNWidgets(3));
-    expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(2));
+    expect(find.byType(FormField<String>), findsNWidgets(2));
     await tester.enterText(find.byType(TextFormField).first, 'Tempe');
     await tester.tap(find.byTooltip('Increase quantity'));
     await click(tester, 'Save ingredient');
@@ -283,19 +285,19 @@ void main() {
     await click(tester, 'Cancel');
     expect(repo.items, hasLength(1));
     await click(tester, 'Delete');
-    await tester.tap(find.widgetWithText(TextButton, 'Delete').last);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Delete'));
     await tester.pumpAndSettle();
     expect(repo.items, isEmpty);
     expect(find.text('Your fridge is empty'), findsOneWidget);
   });
-  testWidgets('Fridge demo failure retries Firestore source', (tester) async {
-    final repo = FakeKitchen()..items = [sample()];
+  testWidgets('Fridge load failure offers retry', (tester) async {
+    final repo = FakeKitchen()
+      ..items = [sample()]
+      ..fail = true;
     await tester.pumpWidget(host(repo, const FridgeScreen()));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Demo scenarios'));
-    await tester.pumpAndSettle();
-    await click(tester, 'Demo: failed loading');
     expect(find.text('Unable to load'), findsOneWidget);
+    repo.fail = false;
     await click(tester, 'Try again');
     expect(find.text('Egg'), findsOneWidget);
     expect(repo.items, hasLength(1));
@@ -495,6 +497,41 @@ void main() {
     expect(ai.saved, isEmpty);
     expect(find.text('Tomato soup.'), findsNothing);
     expect(find.text('Try a question'), findsOneWidget);
+  });
+  testWidgets('A recipe can be added to and removed from a collection', (
+    tester,
+  ) async {
+    final repo = FakeKitchen()
+      ..folders = [
+        const RecipeCollection(id: 'c1', name: 'Dinner'),
+        const RecipeCollection(id: 'c2', name: 'Quick', recipeIds: ['r']),
+      ];
+    await tester.pumpWidget(
+      host(repo, const Scaffold(body: CollectionPickerSheet(recipeId: 'r'))),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Save to collection'), findsOneWidget);
+    await tester.tap(find.text('Dinner'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quick'));
+    await tester.pumpAndSettle();
+    final byName = {for (final item in repo.folders) item.name: item};
+    expect(byName['Dinner']!.recipeIds, ['r']);
+    expect(byName['Quick']!.recipeIds, isEmpty);
+  });
+  testWidgets('Recipe photo shows an icon when it cannot load', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: RecipePhoto(
+            image: NetworkImage('https://example.com/missing.jpg'),
+            height: 100,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Iconsax.gallery_slash), findsOneWidget);
   });
   testWidgets('AI shortcut opens AI and hides on AI screen', (tester) async {
     aiShortcutVisible.value = true;

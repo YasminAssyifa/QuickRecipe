@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax/iconsax.dart';
 
 import 'package:quick_recipe/utils/constants.dart';
 import 'package:quick_recipe/providers/profile_provider.dart';
@@ -13,34 +14,47 @@ void showMessage(
   BuildContext context,
   String message, {
   bool isError = false,
-}) => ScaffoldMessenger.of(context).showSnackBar(
-  SnackBar(
-    // content: Text(message),
-    backgroundColor: isError ? Colors.red : Colors.green,
-    behavior: SnackBarBehavior.floating,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadiusGeometry.circular(15),
-    ),
-    duration: const Duration(seconds: 3),
-    content: TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.0, end: 1.0),
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.easeOutCubic,
-      builder: (context, value, child) {
-        return Opacity(
-          opacity: value,
-          child: Transform.translate(
-            offset: Offset(0, 10 * (1 - value)), // Slight upward slide
-            child: child,
-          ),
-        );
-      },
-      child: Text(message),
-    ),
+}) =>
+    ScaffoldMessenger.of(context)
+        .showSnackBar(messageSnackBar(message, isError: isError));
+
+/// The app's message style, for showing a message after the screen that
+/// asked for it has closed.
+SnackBar messageSnackBar(String message, {bool isError = false}) => SnackBar(
+  // content: Text(message),
+  backgroundColor: isError ? Colors.red : Colors.green,
+  behavior: SnackBarBehavior.floating,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadiusGeometry.circular(15),
+  ),
+  duration: const Duration(seconds: 3),
+  content: TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0.0, end: 1.0),
+    duration: const Duration(milliseconds: 500),
+    curve: Curves.easeOutCubic,
+    builder: (context, value, child) {
+      return Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: Offset(0, 10 * (1 - value)), // Slight upward slide
+          child: child,
+        ),
+      );
+    },
+    child: Text(message),
   ),
 );
 
-Future<bool> confirmRemoval(BuildContext context, String name) async =>
+/// Asks before removing [name]. The default text is for deleting data;
+/// pass [title], [message] and [action] for lighter actions such as removing
+/// a favorite.
+Future<bool> confirmRemoval(
+  BuildContext context,
+  String name, {
+  String title = 'Delete item?',
+  String? message,
+  String action = 'Delete',
+}) async =>
     await showDialog<bool>(
       context: context,
       barrierDismissible: true,
@@ -65,9 +79,9 @@ Future<bool> confirmRemoval(BuildContext context, String name) async =>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'Delete item?',
-                      style: TextStyle(
+                    Text(
+                      title,
+                      style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                       ),
@@ -76,8 +90,9 @@ Future<bool> confirmRemoval(BuildContext context, String name) async =>
                     const SizedBox(height: 10),
 
                     Text(
-                      'Are you sure you want to delete "$name"? '
-                      'This action cannot be undone.',
+                      message ??
+                          'Are you sure you want to delete "$name"? '
+                              'This action cannot be undone.',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 15,
@@ -96,9 +111,7 @@ Future<bool> confirmRemoval(BuildContext context, String name) async =>
                             },
                             style: OutlinedButton.styleFrom(
                               foregroundColor: Colors.grey.shade600,
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 12,
-                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -117,14 +130,12 @@ Future<bool> confirmRemoval(BuildContext context, String name) async =>
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.red,
                               foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 12,
-                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            child: const Text('Delete'),
+                            child: Text(action),
                           ),
                         ),
                       ],
@@ -149,7 +160,6 @@ Future<bool> confirmRemoval(BuildContext context, String name) async =>
       },
     ) ??
     false;
-
 
 class PrimaryAction extends StatelessWidget {
   const PrimaryAction({
@@ -191,6 +201,46 @@ InputDecoration fieldStyle(String label, {String? hint}) => InputDecoration(
   hintText: hint,
   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
 );
+
+/// A network photo decoded at about the size it is shown instead of its
+/// full resolution, which keeps long recipe lists light on memory.
+ImageProvider listImage(BuildContext context, String url, double width) =>
+    ResizeImage(
+      NetworkImage(url),
+      width: (width * MediaQuery.devicePixelRatioOf(context)).round(),
+    );
+
+/// A recipe photo on a white box, which shows while the photo loads, with a
+/// grey image icon when the photo cannot be loaded.
+class RecipePhoto extends StatelessWidget {
+  const RecipePhoto({
+    super.key,
+    required this.image,
+    required this.height,
+    this.width = double.infinity,
+    this.radius = 0,
+  });
+  final ImageProvider image;
+  final double height, width, radius;
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(radius),
+    child: Container(
+      width: width,
+      height: height,
+      color: Colors.white,
+      child: Image(
+        image: image,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => const Center(
+          child: Icon(Iconsax.gallery_slash, color: Colors.grey),
+        ),
+      ),
+    ),
+  );
+}
 
 class FeedbackPanel extends StatelessWidget {
   const FeedbackPanel({

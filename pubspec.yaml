@@ -113,7 +113,9 @@ flutter_native_splash:
   android_12:
     color: "#FCBD59"
     color_dark: "#FCBD59"
-    image: assets\quick_recipe_logo_white.png
-    image_dark: assets\quick_recipe_logo_white.png
+    # Android 12+ shows only the centre circle of the icon, so this version
+    # of the logo has room around it.
+    image: assets\quick_recipe_logo_white_android12.png
+    image_dark: assets\quick_recipe_logo_white_android12.png
 
   web: false

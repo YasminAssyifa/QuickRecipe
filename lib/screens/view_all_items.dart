@@ -35,7 +35,7 @@ class _ViewAllItemsState extends State<ViewAllItems> {
           ),
           Spacer(),
           Text(
-            "Quick & Easy",
+            "All recipes",
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           Spacer(),
@@ -43,21 +43,21 @@ class _ViewAllItemsState extends State<ViewAllItems> {
           SizedBox(width: 15),
         ],
       ),
-      body: SingleChildScrollView(
+      body: Padding(
         padding: EdgeInsets.only(left: 14, right: 5),
         child: Column(
           children: [
             const SizedBox(height: 10,),
-            StreamBuilder(
+            Expanded(child: StreamBuilder(
               stream: completeApp.snapshots(),
               builder: (context, AsyncSnapshot<QuerySnapshot> streamSnapshot) {
                 if (streamSnapshot.hasError) return FeedbackPanel(title: 'Unable to load recipes', message: 'Check your connection and try again.', action: 'Try again', onAction: () => setState(() {}));
                 if (streamSnapshot.hasData) {
                   if (streamSnapshot.data!.docs.isEmpty) return FeedbackPanel(title: 'No recipes available', message: 'Please refresh or come back after recipes have been added.', action: 'Refresh', onAction: () => setState(() {}));
+                  // A scrolling grid builds only the visible cards instead
+                  // of every recipe at once.
                   return GridView.builder(
                     itemCount: streamSnapshot.data!.docs.length,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
                       childAspectRatio: 0.78,
@@ -75,7 +75,7 @@ class _ViewAllItemsState extends State<ViewAllItems> {
                 }
                 return Center(child: CircularProgressIndicator());
               },
-            ),
+            )),
           ],
         ),
       ),

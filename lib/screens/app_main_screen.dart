@@ -27,7 +27,18 @@ class _AppMainScreenState extends State<AppMainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Back on the Favorite or Fridge tab returns to Home instead of closing
+    // the app.
+    return PopScope(
+      canPop: selectedIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          setState(() {
+            selectedIndex = 0;
+          });
+        }
+      },
+      child: Scaffold(
       backgroundColor: Colors.white,
       bottomNavigationBar: BottomNavigationBar(
         backgroundColor: Colors.white,
@@ -70,6 +81,7 @@ class _AppMainScreenState extends State<AppMainScreen> {
         ],
       ),
       body: page[selectedIndex],
+    ),
     );
   }
 

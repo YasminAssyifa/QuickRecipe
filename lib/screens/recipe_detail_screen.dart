@@ -9,6 +9,8 @@ import 'package:quick_recipe/utils/constants.dart';
 import 'package:quick_recipe/widgets/my_icon_button.dart';
 import 'package:quick_recipe/widgets/quantity_increment_decrement.dart';
 import 'package:quick_recipe/screens/step_screen.dart';
+import 'package:quick_recipe/screens/collection_screens.dart';
+import 'package:quick_recipe/services/recipe_admin_repository.dart';
 
 class RecipeDetailScreen extends StatefulWidget {
   final DocumentSnapshot<Object?> documentSnapshot;
@@ -20,19 +22,27 @@ class RecipeDetailScreen extends StatefulWidget {
 
 class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   bool _initialized = false;
-  bool isStepsExpanded = false;
+  bool isStepsExpanded = true;
   final ScrollController _scrollController = ScrollController();
-  double _scrollOffset = 0;
+  // Only the photo follows the scroll position, so scrolling does not
+  // rebuild the whole screen on every frame.
+  final ValueNotifier<double> _scrollOffset = ValueNotifier(0);
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(() {
-      setState(() {
-        _scrollOffset = _scrollController.offset;
-      });
+      _scrollOffset.value = _scrollController.offset;
     });
   }
+
+  Map<String, dynamic> get _data =>
+      (widget.documentSnapshot.data() as Map<String, dynamic>?) ?? const {};
+
+  /// Display names of the tags or allergens the admin set in [field].
+  List<String> _labels(String field, Map<String, String> names) => [
+    for (final value in (_data[field] as List?) ?? const []) ?names[value],
+  ];
 
   @override
   void didChangeDependencies() {
@@ -63,22 +73,21 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       body: Stack(
         children: [
           // ini fixed image
-          Positioned(
-            top: -(_scrollOffset * 0.3),
-            left: 0,
-            right: 0,
+          ValueListenableBuilder<double>(
+            valueListenable: _scrollOffset,
+            builder: (context, offset, photo) => Positioned(
+              top: -(offset * 0.3),
+              left: 0,
+              right: 0,
+              child: photo!,
+            ),
             child: Hero(
               tag: widget.documentSnapshot['image'],
-              child: Container(
+              child: RecipePhoto(
                 height:
                     MediaQuery.of(context).size.height /
                     2.2, // ini tergantung ukuran hp kah
-                decoration: BoxDecoration(
-                  image: DecorationImage(
-                    fit: BoxFit.cover,
-                    image: NetworkImage(widget.documentSnapshot['image']),
-                  ),
-                ),
+                image: NetworkImage(widget.documentSnapshot['image']),
               ),
             ),
           ),
@@ -162,6 +171,34 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                           ),
                         ],
                       ),
+                      for (final (title, names) in [
+                        ('Tags', _labels('tags', recipeTagLabels)),
+                        ('Allergens', _labels('allergens', recipeAllergenLabels)),
+                      ])
+                        if (names.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              '$title: ${names.join(', ')}',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ),
+                      // Photo credit, required by the photo's license.
+                      if ('${_data['imageAttribution'] ?? ''}'.trim()
+                          case final credit when credit.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            'Photo: $credit',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ),
                       const SizedBox(height: 15),
 
                       // Steps dropdown
@@ -239,7 +276,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                                       step.toString(),
                                                       style: TextStyle(
                                                         fontSize: 15,
-                                                        color: Colors.grey.shade500,
+                                                        color: Colors.grey.shade600,
                                                         height: 1.4,
                                                       ),
                                                     ),
@@ -316,30 +353,36 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                               //       )
                               //       .toList(),
                               // ),
-                              // ing name
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: widget
-                                    .documentSnapshot['ingredientsName']
-                                    .map<Widget>(
-                                      (ingredient) => SizedBox(
-                                        height: 60,
-                                        child: Center(
-                                          child: Text(
-                                            ingredient,
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              color: Colors.grey.shade500,
+                              // ing name. Long names wrap to a second line
+                              // instead of running off the screen.
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: widget
+                                      .documentSnapshot['ingredientsName']
+                                      .map<Widget>(
+                                        (ingredient) => SizedBox(
+                                          height: 60,
+                                          child: Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: Text(
+                                              ingredient,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 16,
+                                                color: Colors.grey.shade600,
+                                              ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                    )
-                                    .toList(),
+                                      )
+                                      .toList(),
+                                ),
                               ),
 
                               // ing amount
-                              const Spacer(),
+                              const SizedBox(width: 12),
                               Column(
                                 children: quantityProvider
                                     .updateIngredientAmounts
@@ -348,10 +391,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                         height: 60,
                                         child: Center(
                                           child: Text(
-                                            "$amount gm",
+                                            "$amount g",
                                             style: TextStyle(
                                               fontSize: 16,
-                                              color: Colors.grey.shade500,
+                                              color: Colors.grey.shade600,
                                             ),
                                           ),
                                         ),
@@ -373,7 +416,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
 
           // for back button and notification
           Positioned(
-            top: 40,
+            top: MediaQuery.paddingOf(context).top + 16,
             left: 10,
             right: 10,
             child: Row(
@@ -395,6 +438,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
 
   void dispose() {
     _scrollController.dispose();
+    _scrollOffset.dispose();
     super.dispose();
   }
 
@@ -411,7 +455,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: kprimaryColor,
               padding: EdgeInsets.symmetric(
-                horizontal: ((MediaQuery.sizeOf(context).width - 260) / 2).clamp(12.0, 100.0),
+                horizontal: ((MediaQuery.sizeOf(context).width - 318) / 2).clamp(12.0, 100.0),
                 vertical: 13,
               ),
               foregroundColor: Colors.white,
@@ -452,6 +496,23 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                   : Colors.black,
               size: 20,
             ),
+          ),
+          const SizedBox(width: 10),
+          IconButton(
+            tooltip: 'Save to collection',
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              shape: CircleBorder(
+                side: BorderSide(color: Colors.grey.shade300, width: 2),
+              ),
+            ),
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              backgroundColor: Colors.white,
+              builder: (_) =>
+                  CollectionPickerSheet(recipeId: widget.documentSnapshot.id),
+            ),
+            icon: const Icon(Iconsax.folder_add, color: Colors.black, size: 20),
           ),
         ],
       ),

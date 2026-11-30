@@ -43,7 +43,17 @@ class FavoriteProvider extends ChangeNotifier {
           .listen(
             (snapshot) {
               if (_uid != uid) return;
-              _ids = snapshot.docs.map((doc) => doc.id).toList();
+              // Newest first. A favorite saved a moment ago has no server
+              // time yet, so it counts as the newest.
+              final docs = snapshot.docs.toList()
+                ..sort((a, b) {
+                  final first = a.data()['createdAt'];
+                  final second = b.data()['createdAt'];
+                  if (first is! Timestamp) return second is Timestamp ? -1 : 0;
+                  if (second is! Timestamp) return 1;
+                  return second.compareTo(first);
+                });
+              _ids = docs.map((doc) => doc.id).toList();
               loading = false;
               error = null;
               _notify();

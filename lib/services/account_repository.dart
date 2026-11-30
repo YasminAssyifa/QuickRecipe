@@ -36,6 +36,13 @@ abstract class AccountRepository {
   Future<Profile> loadProfile(Account account);
   Future<void> saveName(Account account, String name);
   Future<void> signOut();
+
+  /// Sends a password reset email for an email address or username.
+  Future<void> resetPassword(String login);
+
+  /// Deletes the account and every document it owns, after checking the
+  /// password again.
+  Future<void> deleteAccount(Account account, String password);
 }
 
 class FirebaseAccountRepository implements AccountRepository {
@@ -134,4 +141,60 @@ class FirebaseAccountRepository implements AccountRepository {
 
   @override
   Future<void> signOut() => _auth.signOut();
+
+  @override
+  Future<void> resetPassword(String login) async {
+    var email = login.trim();
+    if (!email.contains('@')) {
+      final doc = await _db
+          .collection('usernames')
+          .doc(normalizeUsername(email))
+          .get(const GetOptions(source: Source.server));
+      final stored = doc.data()?['email'];
+      // An unknown username gets the same answer as a known one, so the
+      // screen does not reveal which accounts exist.
+      if (stored is! String) return;
+      email = stored;
+    }
+    try {
+      await _auth.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (error) {
+      if (error.code != 'user-not-found') rethrow;
+    }
+  }
+
+  @override
+  Future<void> deleteAccount(Account account, String password) async {
+    final user = _auth.currentUser;
+    if (user == null || user.uid != account.uid) {
+      throw FirebaseAuthException(code: 'user-not-found');
+    }
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: account.email, password: password),
+    );
+    final profile = _db.collection('users').doc(account.uid);
+    for (final module in [
+      'favorites',
+      'fridge',
+      'stockOperations',
+      'collections',
+      'aiChats',
+    ]) {
+      final docs = (await profile.collection(module).get()).docs;
+      for (var i = 0; i < docs.length; i += 400) {
+        final batch = _db.batch();
+        for (final doc in docs.skip(i).take(400)) {
+          batch.delete(doc.reference);
+        }
+        await batch.commit();
+      }
+    }
+    final username = (await profile.get()).data()?['username'];
+    final batch = _db.batch()..delete(profile);
+    if (username is String && username.isNotEmpty) {
+      batch.delete(_db.collection('usernames').doc(username));
+    }
+    await batch.commit();
+    await user.delete();
+  }
 }

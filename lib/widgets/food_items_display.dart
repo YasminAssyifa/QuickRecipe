@@ -33,16 +33,10 @@ class FoodItemsDisplay extends StatelessWidget {
               children: [
                 Hero(
                   tag: documentSnapshot['image'],
-                  child: Container(
-                    width: double.infinity,
+                  child: RecipePhoto(
                     height: 160,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(15),
-                      image: DecorationImage(
-                        fit: BoxFit.cover,
-                        image: NetworkImage(documentSnapshot['image']),
-                      ),
-                    ),
+                    radius: 15,
+                    image: listImage(context, documentSnapshot['image'], 300),
                   ),
                 ),
                 SizedBox(height: 10),

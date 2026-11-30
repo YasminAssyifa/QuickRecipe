@@ -80,6 +80,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'email'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.email == request.auth.token.email;
+      // Released when the owner deletes their account.
+      allow delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
     }
     match /users/{uid} {
       // Admins can read user documents for the dashboard user count.
@@ -102,6 +105,7 @@ service cloud.firestore {
         && request.resource.data.name.size() >= 2
         && request.resource.data.name.size() <= 60
         && request.resource.data.updatedAt == request.time;
+      allow delete: if owner(uid);
       match /fridge/{itemId} {
         allow read, delete: if owner(uid);
         allow create, update: if owner(uid)

@@ -6,8 +6,8 @@ import 'package:quick_recipe/widgets/banner.dart';
 import 'package:quick_recipe/widgets/food_items_display.dart';
 import 'package:quick_recipe/widgets/my_icon_button.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:quick_recipe/screens/recipe_detail_screen.dart';
 import 'package:quick_recipe/screens/profile_screen.dart';
+import 'package:quick_recipe/services/kitchen_repository.dart';
 import 'package:quick_recipe/screens/view_all_items.dart';
 
 class MyAppHomeScreen extends StatefulWidget {
@@ -32,6 +32,34 @@ class _MyAppHomeScreenState extends State<MyAppHomeScreen> {
   Query get allRecipes =>
       FirebaseFirestore.instance.collection("Complete-Flutter-App");
   Query get selectedRecipes => category == "All" ? allRecipes : filteredRecipes;
+  // The streams are kept between rebuilds so typing in the search bar does
+  // not reconnect to Firestore on every key press.
+  late Stream<QuerySnapshot> _recipes = selectedRecipes.snapshots();
+  late Stream<QuerySnapshot> _searchResults = allRecipes.snapshots();
+  late Stream<QuerySnapshot> _categories = categoriesItems.snapshots();
+
+  void _loadRecipes() {
+    _recipes = selectedRecipes.snapshots();
+    _searchResults = allRecipes.snapshots();
+  }
+
+  String get _query => _searchController.text.trim().toLowerCase();
+
+  void _clearSearch() => setState(() {
+    _searchController.clear();
+    FocusScope.of(context).unfocus();
+  });
+
+  /// A search looks at recipe names and ingredient names in every category,
+  /// so "tempe" also finds dishes that use tempe.
+  bool _matches(DocumentSnapshot doc, String query) {
+    final data = (doc.data() as Map<String, dynamic>?) ?? const {};
+    if ('${data['name'] ?? ''}'.toLowerCase().contains(query)) return true;
+    final key = ingredientKey(query);
+    return [
+      for (final name in (data['ingredientsName'] as List?) ?? const []) '$name',
+    ].any((name) => name.toLowerCase().contains(query) || ingredientKey(name) == key);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,85 +90,98 @@ class _MyAppHomeScreenState extends State<MyAppHomeScreen> {
                       ),
                     ),
                     selectedCategory(),
-                    // temporary text, note
-                    SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          "Quick & Easy",
-                          style: TextStyle(
-                            fontSize: 20,
-                            letterSpacing: 0.1,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const ViewAllItems(),
-                              ),
-                            );
-                          },
-                          child: Text(
-                            "View all",
-                            style: TextStyle(
-                              color: kBannerColor,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
 
               StreamBuilder(
-                stream: selectedRecipes.snapshots(),
+                stream: _query.isEmpty ? _recipes : _searchResults,
                 builder: (context, AsyncSnapshot<QuerySnapshot> snapshot) {
                   if (snapshot.hasError)
                     return FeedbackPanel(
                       title: 'Unable to load recipes',
                       message: 'Check your connection and try again.',
                       action: 'Try again',
-                      onAction: () => setState(() {}),
+                      onAction: () => setState(_loadRecipes),
                     );
                   if (snapshot.hasData) {
                     final List<DocumentSnapshot> recipes =
                         snapshot.data?.docs ?? [];
+                    final query = _query;
 
-                    final searchText = _searchController.text.toLowerCase();
+                    if (query.isNotEmpty) {
+                      final results = recipes
+                          .where((doc) => _matches(doc, query))
+                          .toList();
+                      if (results.isEmpty) {
+                        return FeedbackPanel(
+                          title: 'No recipes found',
+                          message: 'Try another recipe name or ingredient.',
+                          action: 'Clear search',
+                          onAction: _clearSearch,
+                        );
+                      }
+                      return recipeRow('Search results', results);
+                    }
 
-                    final filteredItems = recipes.where((doc) {
-                      final name = doc['name'].toString().toLowerCase();
-
-                      return name.contains(searchText);
-                    }).toList();
-
-                    if (filteredItems.isEmpty)
+                    if (recipes.isEmpty) {
                       return FeedbackPanel(
                         title: 'No recipes found',
-                        message: 'Try another search or select All categories.',
-                        action: 'Clear filters',
+                        message: 'Select All categories to see every recipe.',
+                        action: 'Show all',
                         onAction: () => setState(() {
-                          _searchController.clear();
                           category = 'All';
+                          _loadRecipes();
                         }),
                       );
+                    }
 
-                    return Padding(
-                      padding: EdgeInsetsGeometry.only(top: 5, left: 15),
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: filteredItems
-                              .map((e) => FoodItemsDisplay(documentSnapshot: e))
-                              .toList(),
+                    Map<String, dynamic> data(DocumentSnapshot doc) =>
+                        (doc.data() as Map<String, dynamic>?) ?? const {};
+                    bool tagged(DocumentSnapshot doc, String tag) =>
+                        ((data(doc)['tags'] as List?) ?? const []).contains(tag);
+                    int? number(Object? value) => int.tryParse(
+                      RegExp(r'\d+').stringMatch('${value ?? ''}') ?? '',
+                    );
+                    final quick =
+                        recipes
+                            .where(
+                              (doc) =>
+                                  (number(data(doc)['time']) ?? 9999) <= 30,
+                            )
+                            .toList()
+                          ..sort(
+                            (a, b) => number(data(a)['time'])!.compareTo(
+                              number(data(b)['time'])!,
+                            ),
+                          );
+                    final budget = recipes
+                        .where((doc) => tagged(doc, 'hemat'))
+                        .toList();
+                    final light = recipes
+                        .where(
+                          (doc) => (number(data(doc)['cal']) ?? 9999) <= 400,
+                        )
+                        .toList();
+                    final vegetarian = recipes
+                        .where((doc) => tagged(doc, 'vegetarian'))
+                        .toList();
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        recipeRow(
+                          'Quick & Easy',
+                          quick,
+                          viewAll: true,
+                          empty: 'No recipes under 30 minutes in this category.',
                         ),
-                      ),
+                        if (budget.isNotEmpty)
+                          recipeRow('Budget-friendly', budget),
+                        if (light.isNotEmpty) recipeRow('Light meals', light),
+                        if (vegetarian.isNotEmpty)
+                          recipeRow('Vegetarian', vegetarian),
+                      ],
                     );
                   }
                   return Center(child: CircularProgressIndicator());
@@ -157,11 +198,12 @@ class _MyAppHomeScreenState extends State<MyAppHomeScreen> {
 
   StreamBuilder<QuerySnapshot<Object?>> selectedCategory() {
     return StreamBuilder(
-      stream: categoriesItems.snapshots(),
+      stream: _categories,
       builder: (context, AsyncSnapshot<QuerySnapshot> streamSnapshot) {
         if (streamSnapshot.hasError)
           return TextButton(
-            onPressed: () => setState(() {}),
+            onPressed: () =>
+                setState(() => _categories = categoriesItems.snapshots()),
             child: const Text('Categories unavailable. Try again'),
           );
         if (streamSnapshot.hasData) {
@@ -174,6 +216,7 @@ class _MyAppHomeScreenState extends State<MyAppHomeScreen> {
                   onTap: () {
                     setState(() {
                       category = streamSnapshot.data!.docs[index]["name"];
+                      _loadRecipes();
                     });
                   },
                   child: Container(
@@ -207,148 +250,88 @@ class _MyAppHomeScreenState extends State<MyAppHomeScreen> {
     );
   }
 
-  final LayerLink _layerLink = LayerLink();
-  final GlobalKey _searchBarKey = GlobalKey();
-  OverlayEntry? _suggestionOverlay;
-
-  void _showSuggestions() {
-    if (_searchController.text.trim().isEmpty) {
-      _removeSuggestions();
-      return;
-    }
-
-    // If overlay already exists, just refresh its contents.
-    if (_suggestionOverlay != null) {
-      _suggestionOverlay!.markNeedsBuild();
-      return;
-    }
-
-    _suggestionOverlay = OverlayEntry(
-      builder: (overlayContext) {
-        final renderBox =
-            _searchBarKey.currentContext?.findRenderObject() as RenderBox?;
-
-        final searchWidth =
-            renderBox?.size.width ??
-            MediaQuery.sizeOf(overlayContext).width - 30;
-
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            // Tap outside to close suggestions
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onTap: _removeSuggestions,
-                child: const SizedBox.expand(),
-              ),
-            ),
-
-            // Floating dropdown attached to search bar
-            CompositedTransformFollower(
-              link: _layerLink,
-              showWhenUnlinked: false,
-              offset: const Offset(0, 55),
-              child: Material(
-                elevation: 8,
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  width: searchWidth,
-                  child: StreamBuilder(
-                    stream: selectedRecipes.snapshots(),
-                    builder: (context, AsyncSnapshot<QuerySnapshot> snapshot) {
-                      if (!snapshot.hasData || snapshot.hasError) {
-                        return const SizedBox();
-                      }
-
-                      final searchText = _searchController.text.toLowerCase();
-
-                      final suggestions = snapshot.data!.docs
-                          .where((doc) {
-                            final name = doc['name'].toString().toLowerCase();
-
-                            return name.contains(searchText);
-                          })
-                          .take(5)
-                          .toList();
-
-                      if (suggestions.isEmpty) {
-                        return const Padding(
-                          padding: EdgeInsets.all(15),
-                          child: Text(
-                            'No recipes found.',
-                            style: TextStyle(color: Colors.grey),
-                          ),
-                        );
-                      }
-
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: suggestions.map((doc) {
-                          return ListTile(
-                            dense: true,
-                            leading: const Icon(Iconsax.receipt_item, size: 20),
-                            title: Text(
-                              doc['name'].toString(),
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            onTap: () {
-                              _removeSuggestions();
-
-                              Navigator.push(
-                                this.context,
-                                MaterialPageRoute(
-                                  settings: const RouteSettings(
-                                    name: '/recipe-detail',
-                                  ),
-                                  builder: (context) =>
-                                      RecipeDetailScreen(documentSnapshot: doc),
-                                ),
-                              );
-                            },
-                          );
-                        }).toList(),
-                      );
-                    },
+  /// One titled row of recipe cards. Cards are built only when they scroll
+  /// into view, so the photos of off-screen recipes are not loaded yet.
+  Widget recipeRow(
+    String title,
+    List<DocumentSnapshot> recipes, {
+    bool viewAll = false,
+    String empty = '',
+  }) {
+    final textScaler = MediaQuery.textScalerOf(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(15, 10, 15, 0),
+          child: SizedBox(
+            height: 48,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 20,
+                    letterSpacing: 0.1,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
+                if (viewAll)
+                  TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const ViewAllItems()),
+                      );
+                    },
+                    child: Text(
+                      "View all",
+                      style: TextStyle(
+                        color: kBannerColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (recipes.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            child: Text(
+              empty,
+              style: TextStyle(fontSize: 15, color: Colors.grey.shade600),
+            ),
+          )
+        else
+          Padding(
+            padding: EdgeInsetsGeometry.only(top: 5, left: 15),
+            // Photo (160) and gaps (15), plus the name (17) and the time row
+            // (14). Text uses the theme's 1.43 line height, so 1.5 leaves room.
+            child: SizedBox(
+              height:
+                  179 + textScaler.scale(17) * 1.5 + textScaler.scale(14) * 1.5,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: recipes.length,
+                itemBuilder: (context, index) =>
+                    FoodItemsDisplay(documentSnapshot: recipes[index]),
               ),
             ),
-          ],
-        );
-      },
+          ),
+      ],
     );
-
-    Overlay.of(context, rootOverlay: true).insert(_suggestionOverlay!);
-  }
-
-  void _removeSuggestions() {
-    _suggestionOverlay?.remove();
-    _suggestionOverlay = null;
   }
 
   Widget mySearchBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 22),
-      child: CompositedTransformTarget(
-        link: _layerLink,
-        child: TextField(
-          key: _searchBarKey,
+      child: TextField(
           controller: _searchController,
 
-          onChanged: (value) {
-            setState(() {});
-
-            if (value.trim().isNotEmpty) {
-              _showSuggestions();
-            } else {
-              _removeSuggestions();
-            }
-          },
+          onChanged: (value) => setState(() {}),
 
           decoration: InputDecoration(
             filled: true,
@@ -371,16 +354,11 @@ class _MyAppHomeScreenState extends State<MyAppHomeScreen> {
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
                     icon: const Icon(Iconsax.close_circle),
-                    onPressed: () {
-                      _searchController.clear();
-                      _removeSuggestions();
-                      setState(() {});
-                    },
+                    onPressed: _clearSearch,
                   )
                 : null,
           ),
         ),
-      ),
     );
   }
 
@@ -412,7 +390,6 @@ class _MyAppHomeScreenState extends State<MyAppHomeScreen> {
 
   @override
   void dispose() {
-    _removeSuggestions();
     _searchController.dispose();
     super.dispose();
   }

@@ -219,4 +219,117 @@ void main() {
     profile.dispose();
     await repo.controller.close();
   });
+  testWidgets('Forgot password needs a login and then sends the email', (
+    tester,
+  ) async {
+    final repo = FakeAccounts();
+    final profile = ProfileProvider(repository: repo);
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: profile,
+        child: const MaterialApp(home: SigninScreen()),
+      ),
+    );
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pump();
+    expect(find.text('Enter your email or username first.'), findsOneWidget);
+    expect(repo.resetRequests, isEmpty);
+    await tester.enterText(find.byType(TextFormField).first, ' edric ');
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+    expect(repo.resetRequests, ['edric']);
+    expect(
+      find.text(
+        'If this account exists, a password reset email has been sent.',
+      ),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox());
+    profile.dispose();
+    await repo.controller.close();
+  });
+  testWidgets('Sign out asks first', (tester) async {
+    final repo = FakeAccounts();
+    final profile = ProfileProvider(repository: repo);
+    await profile.authenticate(login: 'edric@example.com', password: 'x');
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: profile,
+        child: const MaterialApp(home: ProfileScreen()),
+      ),
+    );
+    await tester.ensureVisible(find.text('Sign out'));
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(profile.uid, isNotNull);
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign out'));
+    await tester.pumpAndSettle();
+    expect(profile.uid, isNull);
+    await tester.pumpWidget(const SizedBox());
+    profile.dispose();
+    await repo.controller.close();
+  });
+  testWidgets('Delete account checks the password and signs out', (
+    tester,
+  ) async {
+    final repo = FakeAccounts()
+      ..addUser('edric', 'edric@example.com', 'secret123');
+    final profile = ProfileProvider(repository: repo);
+    await profile.authenticate(login: 'edric', password: 'secret123');
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: profile,
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ProfileScreen(),
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    Future<void> deleteWith(String password) async {
+      await tester.scrollUntilVisible(
+        find.text('Delete account'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, password);
+      await tester.pump();
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+    }
+
+    await deleteWith('wrong');
+    expect(find.text('Email or password is incorrect.'), findsOneWidget);
+    expect(repo.users, contains('edric'));
+    // Let the error message close so it does not cover the button.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await deleteWith('secret123');
+    expect(repo.users, isEmpty);
+    expect(profile.uid, isNull);
+    expect(find.text('Open'), findsOneWidget);
+    expect(find.text('Your account has been deleted.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    profile.dispose();
+    await repo.controller.close();
+  });
 }
