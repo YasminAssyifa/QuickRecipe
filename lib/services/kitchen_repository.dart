@@ -306,24 +306,3 @@ class FirebaseKitchenRepository implements KitchenRepository {
               .get(const GetOptions(source: Source.server)))
           .docs;
 }
-
-enum DemoScenario { normal, empty, failure }
-
-class FridgeDemoRepository {
-  const FridgeDemoRepository(
-    this.source, {
-    this.delay = const Duration(milliseconds: 900),
-  });
-  final KitchenRepository source;
-  final Duration delay;
-  Future<List<FridgeItem>> load(DemoScenario scenario) async {
-    await Future<void>.delayed(delay);
-    if (scenario == DemoScenario.failure) {
-      throw StateError(
-        'Demo connection failure. Tap Try again to load your Firestore data.',
-      );
-    }
-    if (scenario == DemoScenario.empty) return [];
-    return source.fridge();
-  }
-}

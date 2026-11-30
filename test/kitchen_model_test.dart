@@ -123,23 +123,4 @@ void main() {
     'Empty recipe match is finite',
     () => expect(IngredientMatch([], []).ratio, 0),
   );
-  test('Demo empty does not change repository data', () async {
-    final repo = FakeKitchen()..items = [egg()];
-    expect(
-      await FridgeDemoRepository(
-        repo,
-        delay: Duration.zero,
-      ).load(DemoScenario.empty),
-      isEmpty,
-    );
-    expect(repo.items, hasLength(1));
-    expect(repo.reads, 0);
-  });
-  test('Demo failure retries real repository without mutation', () async {
-    final repo = FakeKitchen()..items = [egg()];
-    final demo = FridgeDemoRepository(repo, delay: Duration.zero);
-    await expectLater(demo.load(DemoScenario.failure), throwsStateError);
-    expect(await demo.load(DemoScenario.normal), hasLength(1));
-    expect(repo.saveCount, 0);
-  });
 }

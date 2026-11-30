@@ -17,19 +17,17 @@ class FridgeScreen extends StatefulWidget {
 class _FridgeScreenState extends State<FridgeScreen> {
   late KitchenRepository _repo;
   late Future<List<FridgeItem>> _future;
-  DemoScenario _demo = DemoScenario.normal;
   String? _group;
   final Set<String> _deleting = {};
   @override
   void initState() {
     super.initState();
     _repo = context.read<KitchenRepository?>()!;
-    _future = FridgeDemoRepository(_repo).load(_demo);
+    _future = _repo.fridge();
   }
 
-  void _reload([DemoScenario scenario = DemoScenario.normal]) => setState(() {
-    _demo = scenario;
-    _future = FridgeDemoRepository(_repo).load(scenario);
+  void _reload() => setState(() {
+    _future = _repo.fridge();
   });
   Future<void> _edit([FridgeItem? item]) async {
     final saved = await Navigator.push<bool>(
@@ -89,24 +87,6 @@ class _FridgeScreenState extends State<FridgeScreen> {
           ),
           icon: const Icon(Icons.folder_outlined),
         ),
-        PopupMenuButton<DemoScenario>(
-          tooltip: 'Demo scenarios',
-          onSelected: _reload,
-          itemBuilder: (_) => const [
-            PopupMenuItem(
-              value: DemoScenario.normal,
-              child: Text('Load Firestore data'),
-            ),
-            PopupMenuItem(
-              value: DemoScenario.empty,
-              child: Text('Demo: empty fridge'),
-            ),
-            PopupMenuItem(
-              value: DemoScenario.failure,
-              child: Text('Demo: failed loading'),
-            ),
-          ],
-        ),
       ],
     ),
     body: LoadPanel(
@@ -121,24 +101,12 @@ class _FridgeScreenState extends State<FridgeScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            if (_demo != DemoScenario.normal)
-              Card(
-                child: ListTile(
-                  title: const Text('Demo preview — your data is unchanged'),
-                  trailing: TextButton(
-                    onPressed: _reload,
-                    child: const Text('Exit demo'),
-                  ),
-                ),
-              ),
             if (items.isEmpty)
               FeedbackPanel(
                 title: 'Your fridge is empty',
                 message: 'Add ingredients you have at home to find recipes you can cook.',
-                action: _demo == DemoScenario.empty
-                    ? 'Exit demo'
-                    : 'Add ingredient',
-                onAction: _demo == DemoScenario.empty ? _reload : _edit,
+                action: 'Add ingredient',
+                onAction: _edit,
               ),
             if (items.isNotEmpty) ...[
               OutlinedButton.icon(
@@ -146,7 +114,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                     ? _useIngredients
                     : null,
                 icon: const Icon(Icons.restaurant),
-                label: const Text('Pakai bahan'),
+                label: const Text('Use ingredients'),
               ),
               const SizedBox(height: 12),
               PrimaryAction(
@@ -237,7 +205,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                           }
                         },
                         child: InputDecorator(
-                          decoration: fieldStyle('Kelompok bahan').copyWith(
+                          decoration: fieldStyle('Ingredient group').copyWith(
                             suffixIcon: const Icon(
                               Icons.keyboard_arrow_down_rounded,
                             ),
@@ -293,7 +261,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                             ),
                             if (!item.inStock)
                               const Text(
-                                'Habis',
+                                'Out of stock',
                                 style: TextStyle(color: Colors.red),
                               ),
                             if (item.notes.isNotEmpty) Text(item.notes),
@@ -608,7 +576,7 @@ class _FridgeFormScreenState extends State<FridgeFormScreen> {
                             }
                           },
                     child: InputDecorator(
-                      decoration: fieldStyle('Kelompok bahan').copyWith(
+                      decoration: fieldStyle('Ingredient group').copyWith(
                         helperText: 'Groups help you filter ingredients in your fridge.',
                         suffixIcon: const Icon(
                           Icons.keyboard_arrow_down_rounded,

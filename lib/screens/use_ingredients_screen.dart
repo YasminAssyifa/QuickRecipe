@@ -44,11 +44,11 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
   Future<void> _save(List<FridgeItem> items) async {
     if (_busy) return;
     if (_selected.isEmpty) {
-      showMessage(context, 'Pilih minimal satu bahan.', isError: true);
+      showMessage(context, 'Select at least one ingredient.', isError: true);
       return;
     }
     if (_selected.length > 50) {
-      showMessage(context, 'Pilih maksimal 50 bahan sekaligus.', isError: true);
+      showMessage(context, 'Select up to 50 ingredients at a time.', isError: true);
       return;
     }
     if (!_form.currentState!.validate()) return;
@@ -56,7 +56,7 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
         .where((item) => _selected.contains(item.id))
         .toList();
     if (selected.length != _selected.length) {
-      showMessage(context, 'Stok berubah. Pilih ulang bahan yang tersedia.', isError: true);
+      showMessage(context, 'Your stock has changed. Select the available ingredients again.', isError: true);
       setState(() => _selected.retainAll(items.map((item) => item.id)));
       return;
     }
@@ -75,7 +75,7 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Pakai bahan ini?'),
+          title: const Text('Use these ingredients?'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -85,7 +85,7 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
-                      '${selected[index].name}: ${amountText(usages[index].amount)} ${selected[index].unit} dipakai, sisa ${amountText(remainingStock(selected[index], usages[index]))} ${selected[index].unit}',
+                      '${selected[index].name}: ${amountText(usages[index].amount)} ${selected[index].unit} used, ${amountText(remainingStock(selected[index], usages[index]))} ${selected[index].unit} left',
                     ),
                   ),
               ],
@@ -94,11 +94,11 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Batal'),
+              child: const Text('Cancel'),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Konfirmasi'),
+              child: const Text('Confirm'),
             ),
           ],
         ),
@@ -130,7 +130,7 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
       appBar: AppBar(
         backgroundColor: kbackgroundColor,
         title: const Text(
-          "Pakai bahan",
+          "Use ingredients",
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
@@ -141,10 +141,10 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
           final items = allItems.where((item) => item.inStock).toList();
           if (items.isEmpty) {
             return FeedbackPanel(
-              title: 'Tidak ada stok tersedia',
+              title: 'No ingredients in stock',
               message:
-                  'Tambah atau edit jumlah bahan di Fridge terlebih dahulu.',
-              action: 'Kembali',
+                  'Add ingredients or update their amounts in your fridge first.',
+              action: 'Back',
               onAction: () => Navigator.pop(context),
             );
           }
@@ -158,7 +158,7 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
                     child: Column(
                       children: [
                         const Text(
-                          'Pilih bahan dan isi jumlah yang dipakai. Satuan tetap mengikuti stok.',
+                          'Select ingredients and enter how much you used. Units follow your stock.',
                         ),
                         const SizedBox(height: 16),
                         for (final item in items)
@@ -176,7 +176,7 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
                                     contentPadding: EdgeInsets.zero,
                                     title: Text(item.name),
                                     subtitle: Text(
-                                      'Stok: ${amountText(item.amount)} ${item.unit}',
+                                      'In stock: ${amountText(item.amount)} ${item.unit}',
                                     ),
                                     value: _selected.contains(item.id),
                                     onChanged: _busy
@@ -200,7 +200,7 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
                                       ),
                                       enabled: !_busy,
                                       decoration: fieldStyle(
-                                        'Jumlah dipakai (${item.unit})',
+                                        'Amount used (${item.unit})',
                                       ),
                                       keyboardType:
                                           const TextInputType.numberWithOptions(
@@ -216,7 +216,7 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
                                               value!.replaceAll(',', '.'),
                                             ) >
                                             item.amount) {
-                                          return 'Maksimal ${amountText(item.amount)} ${item.unit}.';
+                                          return 'Maximum ${amountText(item.amount)} ${item.unit}.';
                                         }
                                         return null;
                                       },
@@ -236,7 +236,7 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
                   child: PrimaryAction(
-                    label: 'Tinjau pemakaian',
+                    label: 'Review usage',
                     busy: _saving,
                     onPressed: _busy ? null : () => _save(items),
                   ),
