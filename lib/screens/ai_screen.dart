@@ -9,6 +9,7 @@ import 'package:quick_recipe/widgets/shared_widgets.dart';
 final appNavigatorKey = GlobalKey<NavigatorState>();
 final aiShortcutVisible = ValueNotifier<bool>(true);
 final aiRouteObserver = AiRouteObserver();
+bool _isPreferenceMenuOpen = false;
 
 class AiRouteObserver extends NavigatorObserver {
   final List<Route<dynamic>> _routes = [];
@@ -231,12 +232,12 @@ class _AiScreenState extends State<AiScreen> {
   Future<void> _send() async {
     final question = _input.text.trim();
     if (question.isEmpty) {
-      showMessage(context, 'Type a question first.');
+      showMessage(context, 'Type a question first.', isError: true);
       return;
     }
     final repo = _repo;
     if (repo == null) {
-      showMessage(context, 'Sign in to use QuickRecipe AI.');
+      showMessage(context, 'Sign in to use QuickRecipe AI.', isError: true);
       return;
     }
     if (_busy || _loading || _loadError != null) return;
@@ -271,7 +272,11 @@ class _AiScreenState extends State<AiScreen> {
         );
       } catch (_) {
         if (mounted) {
-          showMessage(context, 'The answer could not be saved to your chat.');
+          showMessage(
+            context,
+            'The answer could not be saved to your chat.',
+            isError: true,
+          );
         }
       }
     } catch (error) {
@@ -296,7 +301,7 @@ class _AiScreenState extends State<AiScreen> {
         _messages.clear();
         _cards = const [];
       });
-      showMessage(context, 'Chat history deleted.');
+      showMessage(context, 'Chat history deleted.', isError: true);
     } catch (error) {
       if (mounted) showMessage(context, messageFor(error));
     }
@@ -447,18 +452,97 @@ class _AiScreenState extends State<AiScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: DropdownButtonFormField<String>(
+            child: FormField<String>(
               initialValue: _preference,
-              key: ValueKey(_preference),
-              isExpanded: true,
-              decoration: fieldStyle('Meal preference'),
-              items: _prompts.keys
-                  .map(
-                    (label) =>
-                        DropdownMenuItem(value: label, child: Text(label)),
-                  )
-                  .toList(),
-              onChanged: _choosePreference,
+              builder: (FormFieldState<String> state) {
+                final selectedValue = state.value ?? '';
+
+                return InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () async {
+                    if (_isPreferenceMenuOpen) return;
+
+                    setState(() => _isPreferenceMenuOpen = true);
+
+                    final RenderBox button =
+                        state.context.findRenderObject() as RenderBox;
+
+                    final RenderBox overlay =
+                        Overlay.of(context).context.findRenderObject()
+                            as RenderBox;
+
+                    final buttonPosition = button.localToGlobal(
+                      Offset.zero,
+                      ancestor: overlay,
+                    );
+
+                    const menuHeight = 480.0;
+                    const gap = 4.0;
+
+                    final position = RelativeRect.fromLTRB(
+                      buttonPosition.dx,
+                      buttonPosition.dy - menuHeight - gap,
+                      overlay.size.width -
+                          buttonPosition.dx -
+                          button.size.width,
+                      overlay.size.height -
+                          buttonPosition.dy +
+                          button.size.height,
+                    );
+
+                    final value = await showMenu<String>(
+                      context: context,
+                      position: position,
+                      positionBuilder: null,
+                      constraints: BoxConstraints(
+                        minWidth: button.size.width,
+                        maxWidth: button.size.width,
+                      ),
+                      popUpAnimationStyle: const AnimationStyle(
+                        curve: Curves.easeOutCubic,
+                        reverseCurve: Curves.easeInCubic,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      color: Colors.white,
+                      elevation: 8,
+                      items: _prompts.keys
+                          .map(
+                            (label) =>
+                                PopupMenuItem(value: label, child: Text(label)),
+                          )
+                          .toList(),
+                    );
+
+                    if (!mounted) return;
+
+                    setState(() => _isPreferenceMenuOpen = false);
+
+                    if (value != null) {
+                      state.didChange(value);
+                      _choosePreference(value);
+                    }
+                  },
+                  child: InputDecorator(
+                    decoration: fieldStyle('Meal preference').copyWith(
+                      suffixIcon: AnimatedRotation(
+                        turns: _isPreferenceMenuOpen ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: const Icon(Icons.keyboard_arrow_down_rounded),
+                      ),
+                    ),
+                    isEmpty: selectedValue.isEmpty,
+                    child: Text(
+                      selectedValue,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
           Padding(

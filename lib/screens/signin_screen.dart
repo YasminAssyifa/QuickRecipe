@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:quick_recipe/utils/constants.dart';
 
 import 'package:quick_recipe/screens/signup_screen.dart';
+import 'package:quick_recipe/widgets/shared_widgets.dart';
 
 class SigninScreen extends StatefulWidget {
   const SigninScreen({super.key});
@@ -31,36 +32,36 @@ class _SigninScreenState extends State<SigninScreen> {
     if (success) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(account.error ?? 'Please try again.')),
-      );
+      showMessage(context, account.error ?? 'Please try again.', isError: true);
     }
   }
 
   Future<void> _resetPassword() async {
     final account = context.read<ProfileProvider>();
     final login = loginController.text.trim();
-    // A new message replaces the previous one instead of waiting behind it.
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+
     if (login.isEmpty) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Enter your email or username first.')),
+      showMessage(
+        context,
+        'Enter your email or username first.',
+        isError: true,
       );
       return;
     }
+
     FocusScope.of(context).unfocus();
+
     final success = await account.resetPassword(login);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            success
-                ? 'If this account exists, a password reset email has been sent.'
-                : account.error ?? 'Please try again.',
-          ),
-        ),
-      );
+
+    if (!mounted) return;
+
+    showMessage(
+      context,
+      success
+          ? 'If this account exists, a password reset email has been sent.'
+          : account.error ?? 'Please try again.',
+      isError: !success,
+    );
   }
 
   bool isPasswordVisible = false;

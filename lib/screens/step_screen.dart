@@ -26,24 +26,18 @@ class _StepScreenState extends State<StepScreen> {
     final update =
         kitchen != null &&
         ingredients.isNotEmpty &&
-        await showDialog<bool>(
+        await showCustomDialog(
               context: context,
-              builder: (dialogContext) => AlertDialog(
-                title: const Text('Update your fridge?'),
-                content: const Text(
-                  'Cooking completed. Enjoy your meal! Mark the ingredients '
-                  'you used so your fridge stays up to date.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext, false),
-                    child: const Text('Not now'),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext, true),
-                    child: const Text('Update'),
-                  ),
-                ],
+              title: 'Update your fridge?',
+              icon: Icons.kitchen_outlined,
+              iconColor: kprimaryColor,
+              cancelText: 'Not now',
+              confirmText: 'Update',
+              content: const Text(
+                'Cooking completed. Enjoy your meal! Mark the ingredients '
+                'you used so your fridge stays up to date.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15, color: Colors.black54),
               ),
             ) ==
             true;

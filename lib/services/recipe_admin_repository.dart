@@ -235,9 +235,9 @@ class DashboardData {
       if (names.containsKey(id)) saves[id] = (saves[id] ?? 0) + 1;
     }
     final unsaved = names.keys.where((id) => !saves.containsKey(id)).length;
-    final incomplete = recipes
-        .where((recipe) => !_complete(recipe, categories))
-        .length;
+    // final incomplete = recipes
+    //     .where((recipe) => !_complete(recipe, categories))
+    //     .length;
 
     return DashboardData(
       recipes: recipes.length,
@@ -256,15 +256,15 @@ class DashboardData {
               ? 'Each recipe is in at least one favorite list.'
               : 'Consider reviewing their names and photos.',
         ),
-        DashboardInsight(
-          InsightKind.incomplete,
-          incomplete == 0
-              ? 'All recipes are complete'
-              : '${_count(incomplete, 'recipe is', 'recipes are')} incomplete',
-          incomplete == 0
-              ? 'Every recipe has an image, steps and ingredient amounts.'
-              : 'Some recipes are missing images, steps, amounts or a valid category.',
-        ),
+        // DashboardInsight(
+        //   InsightKind.incomplete,
+        //   incomplete == 0
+        //       ? 'All recipes are complete'
+        //       : '${_count(incomplete, 'recipe is', 'recipes are')} incomplete',
+        //   incomplete == 0
+        //       ? 'Every recipe has an image, steps and ingredient amounts.'
+        //       : 'Some recipes are missing images, steps, amounts or a valid category.',
+        // ),
       ],
     );
   }
@@ -275,27 +275,27 @@ class DashboardData {
   static String _count(int value, String one, String many) =>
       '$value ${value == 1 ? one : many}';
 
-  static bool _complete(Map<String, dynamic> recipe, List<String> categories) {
-    final ingredients = recipe['ingredientsName'];
-    final amounts = recipe['ingredientsAmount'];
-    final steps = recipe['step'];
-    final calories = int.tryParse(
-      RegExp(r'\d+').stringMatch('${recipe['cal'] ?? ''}') ?? '',
-    );
-    return '${recipe['image'] ?? ''}'.startsWith('http') &&
-        categories.contains(recipe['category']) &&
-        recipe['time'] is num &&
-        (recipe['time'] as num) > 0 &&
-        calories != null &&
-        calories > 0 &&
-        ingredients is List &&
-        ingredients.length >= 2 &&
-        amounts is List &&
-        amounts.length == ingredients.length &&
-        amounts.every((amount) => amount is num && amount > 0) &&
-        steps is List &&
-        steps.isNotEmpty;
-  }
+  // static bool _complete(Map<String, dynamic> recipe, List<String> categories) {
+  //   final ingredients = recipe['ingredientsName'];
+  //   final amounts = recipe['ingredientsAmount'];
+  //   final steps = recipe['step'];
+  //   final calories = int.tryParse(
+  //     RegExp(r'\d+').stringMatch('${recipe['cal'] ?? ''}') ?? '',
+  //   );
+  //   return '${recipe['image'] ?? ''}'.startsWith('http') &&
+  //       categories.contains(recipe['category']) &&
+  //       recipe['time'] is num &&
+  //       (recipe['time'] as num) > 0 &&
+  //       calories != null &&
+  //       calories > 0 &&
+  //       ingredients is List &&
+  //       ingredients.length >= 2 &&
+  //       amounts is List &&
+  //       amounts.length == ingredients.length &&
+  //       amounts.every((amount) => amount is num && amount > 0) &&
+  //       steps is List &&
+  //       steps.isNotEmpty;
+  // }
 
   static DashboardInsight _categoryInsight(Map<String, int> perCategory) {
     if (perCategory.isEmpty) {
