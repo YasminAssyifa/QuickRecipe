@@ -119,6 +119,21 @@ void main() {
     expect(item.inStock, true);
     expect(item.toMap().containsKey('expiry'), false);
   });
+  test('Longer fridge names still match the main ingredient', () {
+    FridgeItem item(String name) => FridgeItem(
+      id: name,
+      name: name,
+      amount: 1,
+      unit: 'pcs',
+      categoryId: 'other',
+    );
+    final match = IngredientMatch(
+      ['Telur', 'Bawang merah', 'Bawang putih'],
+      [item('Telur ayam kampung'), item('Bawang merah besar')],
+    );
+    expect(match.present, ['Telur', 'Bawang merah']);
+    expect(match.missing, ['Bawang putih']);
+  });
   test(
     'Empty recipe match is finite',
     () => expect(IngredientMatch([], []).ratio, 0),

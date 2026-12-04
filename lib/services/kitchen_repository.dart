@@ -153,12 +153,24 @@ String? positiveAmount(String? value, {bool allowZero = false}) {
 /// available or missing.
 const pantryStaples = {'water', 'salt', 'cooking oil'};
 
+/// Every ingredient a fridge item can stand for: its full name and the
+/// leading words of its name, so "Telur ayam kampung" also counts as telur
+/// and "Bawang merah besar" as bawang merah. Indonesian names put the main
+/// word first, so trailing words are not used.
+Set<String> fridgeKeys(String name) {
+  final words = name.trim().toLowerCase().split(RegExp(r'\s+'));
+  return {
+    for (var length = words.length; length >= 1; length--)
+      ingredientKey(words.take(length).join(' ')),
+  };
+}
+
 class IngredientMatch {
   IngredientMatch(List<String> ingredients, List<FridgeItem> fridge) {
-    final available = fridge
-        .where((item) => item.inStock)
-        .map((item) => ingredientKey(item.name))
-        .toSet();
+    final available = {
+      for (final item in fridge)
+        if (item.inStock) ...fridgeKeys(item.name),
+    };
     for (final ingredient in ingredients) {
       final key = ingredientKey(ingredient);
       if (pantryStaples.contains(key)) continue;

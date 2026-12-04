@@ -13,9 +13,9 @@ import 'support/fake_kitchen.dart';
 
 /// A small catalog of 24 recipes used by these tests.
 List<DocumentSnapshot<Map<String, dynamic>>> seedCatalog() => [
-  for (final recipe
-      in jsonDecode(File('test/fixtures/recipes.json').readAsStringSync())
-          as List)
+  for (final recipe in jsonDecode(
+    File('test/fixtures/recipes.json').readAsStringSync(),
+  ) as List)
     TestRecipe(recipe['id'] as String, Map<String, dynamic>.from(recipe)),
 ];
 
@@ -530,5 +530,187 @@ void main() {
         ),
       ),
     );
+  });
+
+  group('Questions testers asked', () {
+    test('Small typos in ingredient words still match', () async {
+      expect(
+        (await ask('masak apa pake ayamm')).text,
+        startsWith('Ini resep untuk bahan ayam'),
+      );
+      final tempe = await ask('resep tempee dong');
+      expect(tempe.text, startsWith('Ini resep untuk bahan tempe'));
+      expect(names(tempe), contains('Tempe Orek'));
+    });
+
+    test('An unwanted ingredient leaves its recipes out', () async {
+      final reply = await ask('resep yang ga pake nasi');
+      expect(reply.text, contains('tanpa nasi'));
+      expect(reply.recipes, isNotEmpty);
+      for (final s in reply.recipes) {
+        expect(
+          List<String>.from(data(s)['ingredientsName']).map(ingredientKey),
+          isNot(contains('cooked rice')),
+        );
+      }
+    });
+
+    test('Ingredients alone do not pick one recipe by its name', () async {
+      final reply = await ask('aku punya telur dan tomat');
+      expect(reply.text, startsWith('Ini resep untuk bahan'));
+      expect(
+        reply.text.split('\n').first,
+        allOf(contains('telur'), contains('tomat')),
+      );
+    });
+
+    test('A dish missing from the catalog is said so', () async {
+      final reply = await ask('resep ayam goreng');
+      expect(reply.text, startsWith('Belum ada resep Ayam Goreng di katalog.'));
+      expect(reply.recipes, isNotEmpty);
+    });
+
+    test('Calories and ingredients of a named dish are recipe info', () async {
+      expect(
+        (await ask('kalori tempe orek')).text,
+        startsWith('Tempe Orek:\n• Kalori'),
+      );
+      final memory = ChatMemory();
+      await guide.answer(
+        'masak apa pakai tahu?',
+        recipes: catalog,
+        fridge: () async => fridge,
+        memory: memory,
+      );
+      final reply = await guide.answer(
+        'bahan balado apa aja',
+        recipes: catalog,
+        fridge: () async => fridge,
+        memory: memory,
+      );
+      expect(reply.text, startsWith('Telur Balado:\n• Bahan per porsi'));
+    });
+
+    test('Amounts follow the number of servings asked for', () async {
+      final reply = await ask('kalau buat 4 orang bahan tempe orek berapa');
+      expect(reply.text, contains('Bahan untuk 4 porsi'));
+      expect(reply.text, contains('Atur jumlah porsi'));
+    });
+
+    test('A menu without days is a search, not a plan', () async {
+      final reply = await ask('menu buka puasa');
+      expect(reply.text, isNot(startsWith('Menu')));
+      expect(reply.recipes, isNotEmpty);
+    });
+
+    test('Cooking tips get an honest answer', () async {
+      for (final question in [
+        'berapa lama merebus telur',
+        'apa bedanya kecap manis dan kecap asin',
+        'tips biar tempe goreng renyah',
+      ]) {
+        expect(
+          (await ask(question)).text,
+          startsWith('Aku belum bisa menjawab tips memasak umum'),
+          reason: question,
+        );
+      }
+    });
+
+    test(
+      'Shopping for a dish outside the catalog skips older answers',
+      () async {
+        final memory = ChatMemory();
+        await guide.answer(
+          'masak apa pakai tahu?',
+          recipes: catalog,
+          fridge: () async => fridge,
+          memory: memory,
+        );
+        final reply = await guide.answer(
+          'mau masak rawon, belanja apa aja?',
+          recipes: catalog,
+          fridge: () async => fridge,
+          memory: memory,
+        );
+        expect(reply.text, startsWith('Resep itu belum ada di katalog'));
+        expect(reply.recipes, isEmpty);
+      },
+    );
+
+    test('Short dish words such as "sup" find recipes', () async {
+      final reply = await ask('resep sup');
+      expect(reply.recipes, isNotEmpty);
+      expect(names(reply), everyElement(contains('Soup')));
+    });
+  });
+
+  group('Cooking tips and chat memory', () {
+    final withTips = RecipeGuide(
+      classifier: guide.classifier,
+      substitutes: guide.substitutes,
+      tips: CookingTip.parse(File('assets/ai/tips.json').readAsStringSync()),
+      random: math.Random(1),
+    );
+
+    test('A known cooking tip is answered from the tips list', () async {
+      final tip = await withTips.answer(
+        'berapa lama merebus telur',
+        recipes: catalog,
+        fridge: () async => fridge,
+      );
+      expect(tip.text, startsWith('Merebus telur:'));
+      final unknown = await withTips.answer(
+        'apa bedanya kecap manis dan kecap asin',
+        recipes: catalog,
+        fridge: () async => fridge,
+      );
+      expect(unknown.text, startsWith('Aku belum punya tips untuk itu.'));
+    });
+
+    test('Every tip has a topic, phrases and text', () {
+      final tips = CookingTip.parse(
+        File('assets/ai/tips.json').readAsStringSync(),
+      );
+      expect(tips, isNotEmpty);
+      for (final tip in tips) {
+        expect(tip.topic, isNotEmpty);
+        expect(tip.words, isNotEmpty);
+        expect(tip.text.length, lessThan(answerLimit));
+      }
+    });
+
+    test('A saved chat rebuilds the memory for follow-ups', () async {
+      final live = ChatMemory();
+      final search = await guide.answer(
+        'masak apa pakai telur?',
+        recipes: catalog,
+        fridge: () async => fridge,
+        memory: live,
+      );
+      final plan = await guide.answer(
+        'buatin menu 3 hari',
+        recipes: catalog,
+        fridge: () async => fridge,
+        memory: live,
+      );
+      final restored = ChatMemory();
+      guide.restore(restored, [
+        ChatExchange(
+          id: '1',
+          question: 'masak apa pakai telur?',
+          answer: search.text,
+        ),
+        ChatExchange(
+          id: '2',
+          question: 'buatin menu 3 hari',
+          answer: plan.text,
+        ),
+        const ChatExchange(id: '3', question: 'yang lain dong', answer: 'Oke.'),
+      ], catalog);
+      expect(restored.search, 'masak apa pakai telur?');
+      expect(restored.plan, live.plan);
+      expect(restored.shown, live.shown);
+    });
   });
 }

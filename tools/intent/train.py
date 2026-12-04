@@ -36,7 +36,7 @@ PARITY_OUT = ROOT / 'test' / 'fixtures' / 'intent_parity.json'
 REPORT_OUT = HERE / 'report.md'
 
 INTENTS = ['cari_resep', 'pakai_kulkas', 'info_resep', 'substitusi_bahan', 'daftar_belanja', 'rencana_menu',
-           'bantuan', 'di_luar_topik']
+           'tips_masak', 'bantuan', 'di_luar_topik']
 REJECTED = 'di_luar_topik'
 C_GRID = [1, 3, 10, 30, 100]
 TOLERANCE = 0.01
@@ -54,7 +54,7 @@ PARITY_TEXTS = [
     'Suggest a vegetarian meal.', 'Suggest a meal that is not spicy.', 'Suggest a budget-friendly meal.',
     'Suggest a meal I can pack for lunch.', 'Suggest a kid-friendly meal.', 'resep tanpa telur',
     'Plan meals for 3 days from my fridge', 'What do I need to buy for Tempe Orek?', 'yang lain dong',
-    'yang hari 3 butuh beli apa aja?',
+    'yang hari 3 butuh beli apa aja?', 'berapa lama rebus telur', 'apa bedanya santan kental dan encer',
 ]
 
 
@@ -106,7 +106,10 @@ def decide(probabilities, threshold):
 
 
 def macro_f1(labels, predicted):
-    return f1_score(labels, predicted, labels=INTENTS, average='macro', zero_division=0)
+    # Averaged over the intents that appear in the data, so a small test set
+    # without some intents is not scored as if it missed them.
+    present = [intent for intent in INTENTS if intent in labels]
+    return f1_score(labels, predicted, labels=present, average='macro', zero_division=0)
 
 
 def export(vectorizer, model, threshold, stats):
@@ -148,13 +151,14 @@ def table(labels, predicted):
         labels, predicted, labels=INTENTS, zero_division=0)
     lines = ['| Intent | Precision | Recall | F1 | Jumlah |', '|---|---|---|---|---|']
     for i, intent in enumerate(INTENTS):
-        lines.append(f'| `{intent}` | {precision[i]:.2f} | {recall[i]:.2f} | {f1[i]:.2f} | {support[i]} |')
+        if support[i] or intent in predicted:
+            lines.append(f'| `{intent}` | {precision[i]:.2f} | {recall[i]:.2f} | {f1[i]:.2f} | {support[i]} |')
     return '\n'.join(lines)
 
 
 def matrix(labels, predicted):
     values = confusion_matrix(labels, predicted, labels=INTENTS)
-    short = ['cari', 'kulkas', 'info', 'subst', 'belanja', 'menu', 'bantuan', 'luar']
+    short = ['cari', 'kulkas', 'info', 'subst', 'belanja', 'menu', 'tips', 'bantuan', 'luar']
     lines = ['| Asli \\ Tebakan | ' + ' | '.join(short) + ' |', '|---' * (len(short) + 1) + '|']
     for i, intent in enumerate(INTENTS):
         lines.append(f'| `{intent}` | ' + ' | '.join(str(v) for v in values[i]) + ' |')

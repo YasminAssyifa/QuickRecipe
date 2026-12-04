@@ -83,7 +83,10 @@ class _AiShortcutLayerState extends State<AiShortcutLayer> {
           ValueListenableBuilder<bool>(
             valueListenable: aiShortcutVisible,
             builder: (context, visible, _) {
-              if (!visible) return const SizedBox.shrink();
+              // Hidden on the sign-in and sign-up screens, where there is no
+              // account to chat with yet.
+              final signedIn = context.watch<AiRepository?>() != null;
+              if (!visible || !signedIn) return const SizedBox.shrink();
               return Positioned(
                 left: position.dx,
                 top: position.dy,

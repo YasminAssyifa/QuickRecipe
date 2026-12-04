@@ -489,3 +489,353 @@ ganti yang lain,cari_resep,synthetic
 show me more,cari_resep,synthetic
 other options,cari_resep,synthetic
 something else,cari_resep,synthetic
+masak apa ya pake ayam sama wortel buat makan malam?,cari_resep,synthetic
+"aku punya telur dan tomat, enaknya dibikin apa nih",cari_resep,synthetic
+"resep rendang dong, yang rasanya mirip masakan rumah",cari_resep,synthetic
+ada ide olahan tempe yang gampang buat anak kos?,cari_resep,synthetic
+"mau bikin makanan rendah kalori dari tahu, ada saran?",cari_resep,synthetic
+resep sarapan praktis pakai oat yang nggak hambar,cari_resep,synthetic
+butuh ide bekal kuliah yang gak gampang basi,cari_resep,synthetic
+masakan berkuah yang anget dan nggak pedas apa ya?,cari_resep,synthetic
+gimana kalau bikin olahan ikan tanpa digoreng?,cari_resep,synthetic
+resep dessert simpel dari pisang dong,cari_resep,synthetic
+"aku pengen masak udang, tapi waktunya cuma 20 menit",cari_resep,synthetic
+menu makan malam hemat dengan kentang sebagai bahan utama,cari_resep,synthetic
+ada resep sayur tanpa santan yang cocok buat diet?,cari_resep,synthetic
+cara bikin nasi goreng yang agak beda dari biasanya?,cari_resep,synthetic
+resep camilan manis pakai cokelat dan roti tawar,cari_resep,synthetic
+"aku lagi pengen makanan pedas, ada ide dari terong?",cari_resep,synthetic
+masakan berbahan dasar daging sapi yang cocok buat pemula,cari_resep,synthetic
+bikin apa dari mie supaya nggak cuma mie instan?,cari_resep,synthetic
+resep vegetarian yang tinggi protein dong,cari_resep,synthetic
+mau olahan jagung buat camilan sore,cari_resep,synthetic
+ada ide masakan buat anak kecil yang nggak pedas?,cari_resep,synthetic
+resep ayam yang nggak perlu banyak minyak,cari_resep,synthetic
+"aku punya bayam, kira-kira cocok dimasak jadi apa?",cari_resep,synthetic
+menu buka puasa yg seger dan gampang dibuat,cari_resep,synthetic
+resep kue sederhana pke tepung terigu dan gula merah,cari_resep,synthetic
+masakan khas Indonesia yang bisa selesai kurang dari 30 menit,cari_resep,synthetic
+ada resep tahu yang kriuk di luar tapi lembut di dalam?,cari_resep,synthetic
+resep makan siang murah meriah tanpa daging,cari_resep,synthetic
+pengen bikin sesuatu dari mangga yang udah matang,cari_resep,synthetic
+ide olahan kol selain ditumis biasa,cari_resep,synthetic
+bisa rekomendasikan masakan ikan untuk makan siang?,cari_resep,synthetic
+aku butuh resep berkuah buat cuaca dingin,cari_resep,synthetic
+resep puding cokelat utk 4 orang dong,cari_resep,synthetic
+menu diet tinggi protein tanpa susu dan keju,cari_resep,synthetic
+apa resep praktis dari buncis dan wortel?,cari_resep,synthetic
+"lagi pengen makanan rumahan yang gurih, bukan yang manis",cari_resep,synthetic
+How can I make a quick Indonesian-style chicken dish?,cari_resep,synthetic
+Any easy dessert ideas using bananas and chocolate?,cari_resep,synthetic
+resep capcay yang cocok buat pemula,cari_resep,synthetic
+masakan simpel dari bahan kentang untuk bekal besok,cari_resep,synthetic
+isi kulkasku kira-kira bisa jadi masakan apa?,pakai_kulkas,synthetic
+"males belanja, bisa masak apa dari stok yang ada aja?",pakai_kulkas,synthetic
+bantu cari ide makan malam dari bahan seadanya di rumah,pakai_kulkas,synthetic
+"di rumah masih ada beberapa bahan sisa, enaknya diolah jadi apa?",pakai_kulkas,synthetic
+"aku belum sempat belanja mingguan, ada ide masakan?",pakai_kulkas,synthetic
+Can you suggest something to cook with whatever I have at home?,pakai_kulkas,synthetic
+bikin masakan dari persediaan dapur yang tersisa dong,pakai_kulkas,synthetic
+"stok rumah tinggal sedikit, masak apa ya biar tetap kenyang?",pakai_kulkas,synthetic
+ada ide mengolah bahan yang hampir habis di rumah?,pakai_kulkas,synthetic
+aku pengen masak tanpa harus keluar beli apa-apa,pakai_kulkas,synthetic
+tolong rekomendasikan makanan dari persediaan yang tersedia,pakai_kulkas,synthetic
+"kalau cuma mengandalkan isi kulkas sekarang, bisa bikin apa?",pakai_kulkas,synthetic
+bantu aku manfaatin stok dapur sebelum belanja lagi,pakai_kulkas,synthetic
+mau masak tapi belum tahu bahan yang masih tersedia,pakai_kulkas,synthetic
+rekomendasi masakan dari bahan random di rumah dong,pakai_kulkas,synthetic
+What's possible to cook using my current kitchen stock?,pakai_kulkas,synthetic
+"stok makanan di rumah belum dicek, kasih ide masakan yang fleksibel",pakai_kulkas,synthetic
+"aku punya persediaan seadanya, jangan yang ribet ya",pakai_kulkas,synthetic
+bisa bantu pilih masakan berdasarkan stok yang aku punya?,pakai_kulkas,synthetic
+mending masak apa kalau lagi nggak mau belanja?,pakai_kulkas,synthetic
+ada menu yang bisa dibuat dari sisa-sisa bahan dapur?,pakai_kulkas,synthetic
+aku mau menghabiskan persediaan rumah sebelum pergi belanja,pakai_kulkas,synthetic
+tolong kasih inspirasi masakan dari apa pun yang tersedia,pakai_kulkas,synthetic
+"di kulkas ada stok campur-campur, cocoknya dibuat apa?",pakai_kulkas,synthetic
+"bahan di rumah tinggal seadanya nih, ada solusi buat makan siang?",pakai_kulkas,synthetic
+Can you help me use up my leftover groceries?,pakai_kulkas,synthetic
+"aku lagi hemat, jadi pengen masak dari persediaan yang ada",pakai_kulkas,synthetic
+"masak dari stok rumah aja, kira-kira bisa bikin apa?",pakai_kulkas,synthetic
+apa ide makanan kalau belanjaan minggu ini hampir habis?,pakai_kulkas,synthetic
+bantu tentukan masakan berdasarkan bahan yang masih ada di rumah,pakai_kulkas,synthetic
+"aku nggak tahu isi kulkas apa aja, tapi pengen masak sesuatu",pakai_kulkas,synthetic
+"kalau nggak sempat ke pasar, ada ide menu dari stok dapur?",pakai_kulkas,synthetic
+bisa kasih inspirasi biar bahan sisa nggak terbuang?,pakai_kulkas,synthetic
+"mau bersih-bersih kulkas sekalian masak, enaknya bikin apa?",pakai_kulkas,synthetic
+"stok dapurku campur aduk, bantu cari kemungkinan masakannya",pakai_kulkas,synthetic
+aku pengen masakan simpel tanpa perlu belanja tambahan,pakai_kulkas,synthetic
+Suggest a meal using only the groceries I already have.,pakai_kulkas,synthetic
+persediaan di rumah cukup buat masak apa ya hari ini?,pakai_kulkas,synthetic
+ada ide buat mengolah stok lama yang masih layak pakai?,pakai_kulkas,synthetic
+"tolong pilihkan masakan dari bahan yang tersedia, jangan minta aku belanja",pakai_kulkas,synthetic
+opor ayam biasanya butuh waktu masak berapa lama?,info_resep,synthetic
+berapa kalori satu porsi rendang daging?,info_resep,synthetic
+bahan untuk membuat Soto Ayam apa saja?,info_resep,synthetic
+tolong jelaskan langkah membuat klepon secara berurutan,info_resep,synthetic
+"kalau bikin Sayur Asem untuk 4 orang, takaran bahannya berapa?",info_resep,synthetic
+berapa lama menggoreng Tempe Mendoan sampai matang?,info_resep,synthetic
+apa saja bumbu yang digunakan untuk Semur Daging?,info_resep,synthetic
+berapa porsi yang dihasilkan dari satu resep Puding Cokelat?,info_resep,synthetic
+aku mau tahu kandungan kalori Nasi Goreng per porsi,info_resep,synthetic
+cara membuat adonan Tahu Isi untuk satu kali masak gimana?,info_resep,synthetic
+bahan utama Pecel Sayur itu apa saja?,info_resep,synthetic
+berapa menit waktu yang dibutuhkan untuk memasak Capcay?,info_resep,synthetic
+"Untuk membuat Kolak Pisang, berapa banyak santan yang diperlukan?",info_resep,synthetic
+jelaskan cara memasak Pepes Ikan dari awal sampai selesai,info_resep,synthetic
+apa komposisi bahan Martabak Manis sederhana?,info_resep,synthetic
+takaran bumbu Telur Balado untuk 3 porsi berapa?,info_resep,synthetic
+berapa lama Sop Ayam bisa disimpan setelah dimasak?,tips_masak,synthetic
+"kalau bikin Nasi Uduk, berapa takaran beras dan airnya?",info_resep,synthetic
+How many calories are in one serving of Gado-Gado?,info_resep,synthetic
+what ingredients do I need for banana fritters?,info_resep,synthetic
+berapa banyak kentang yang diperlukan untuk satu resep perkedel?,info_resep,synthetic
+aku mau tahu urutan memasak Mie Goreng Jawa,info_resep,synthetic
+apakah Rendang Daging perlu dimasak selama berjam-jam?,info_resep,synthetic
+berapa takaran gula untuk satu loyang Puding Cokelat?,info_resep,synthetic
+resep Udang Balado ini menghasilkan berapa porsi?,info_resep,synthetic
+"kalau pakai 500 gram ayam, berapa porsi Sop Ayam yang jadi?",info_resep,synthetic
+apa saja bahan pelengkap yang biasa dipakai dalam Bubur Ayam?,info_resep,synthetic
+berapa kandungan protein dalam satu porsi Tempe Orek?,info_resep,synthetic
+cara bikin kuah Sayur Lodeh yang sesuai resep itu bagaimana?,info_resep,synthetic
+berapa lama waktu persiapan dan memasak Nasi Uduk?,info_resep,synthetic
+tolong rinci bahan untuk membuat Es Buah satu mangkuk besar,info_resep,synthetic
+How long does it take to prepare and cook rawon?,info_resep,synthetic
+bahan dan takaran untuk membuat pempek sederhana apa saja?,info_resep,synthetic
+"kalau resep Gado-Gado dibuat untuk 6 orang, bahan perlu dikalikan berapa?",info_resep,synthetic
+apa urutan memasukkan bahan saat membuat Capcay?,info_resep,synthetic
+berapa kalori dalam satu potong Pisang Goreng?,info_resep,synthetic
+santan bisa diganti susu nggak untuk masakan berkuah?,substitusi_bahan,synthetic
+"kalau nggak ada kecap manis, penggantinya apa ya?",substitusi_bahan,synthetic
+tepung terigu bisa diganti tepung lain untuk adonan gorengan?,substitusi_bahan,synthetic
+"aku kehabisan telur, bisa pakai bahan lain sebagai pengikat?",substitusi_bahan,synthetic
+pengganti gula merah kalau di rumah cuma ada gula pasir apa?,substitusi_bahan,synthetic
+bisa nggak pakai tahu sebagai pengganti tempe di masakan ini?,substitusi_bahan,synthetic
+"kalau tidak punya margarin, alternatifnya apa?",substitusi_bahan,synthetic
+keju bisa diganti susu supaya tetap creamy?,substitusi_bahan,synthetic
+ada pengganti cabai buat yang nggak tahan pedas?,substitusi_bahan,synthetic
+Can I use yogurt instead of coconut milk?,substitusi_bahan,synthetic
+"kalau resepnya pakai ayam, boleh diganti ikan?",substitusi_bahan,synthetic
+"gk punya bawang merah, bisa pke bawang bombay aja?",substitusi_bahan,synthetic
+apa pengganti santan yang lebih rendah kalori?,substitusi_bahan,synthetic
+minyak goreng bisa diganti mentega untuk menumis?,substitusi_bahan,synthetic
+"kalau nggak ada tepung terigu, pakai oat yang dihaluskan bisa?",substitusi_bahan,synthetic
+pengganti kecap manis utk marinasi daging apa ya?,substitusi_bahan,synthetic
+boleh mengganti susu sapi dengan susu nabati?,substitusi_bahan,synthetic
+"kalau kehabisan gula, bahan apa yang bisa memberi rasa manis?",substitusi_bahan,synthetic
+bisa pakai kentang untuk menggantikan nasi sebagai sumber karbohidrat?,substitusi_bahan,synthetic
+Is there a substitute for eggs in this batter?,substitusi_bahan,synthetic
+"aku ga punya tepung panir, bisa diganti apa?",substitusi_bahan,synthetic
+"kalau ikan diganti udang, apakah bumbu yang sama tetap cocok?",substitusi_bahan,synthetic
+apa alternatif santan untuk orang yang menghindari produk kelapa?,substitusi_bahan,synthetic
+boleh nggak mengganti daging sapi dengan jamur?,substitusi_bahan,synthetic
+"bawang putih habis, bahan apa yang bisa menggantikan aromanya?",substitusi_bahan,synthetic
+pengganti cokelat bubuk kalau mau bikin puding apa?,substitusi_bahan,synthetic
+kalau resep minta gula merah tapi stoknya habis gmn?,substitusi_bahan,synthetic
+bisa nggak air kaldu diganti air biasa dalam masakan?,substitusi_bahan,synthetic
+apa bahan pengganti keju untuk memberi rasa gurih?,substitusi_bahan,synthetic
+Can I replace butter with cooking oil in this recipe?,substitusi_bahan,synthetic
+"kalau nggak ada tepung maizena, apa alternatif pengentalnya?",substitusi_bahan,synthetic
+"aku punya susu kental manis, bisa menggantikan susu cair?",substitusi_bahan,synthetic
+pengganti kecap asin untuk masakan yang rasanya tetap gurih apa?,substitusi_bahan,synthetic
+telur ayam bisa diganti telur bebek dalam adonan?,substitusi_bahan,synthetic
+bolehkah memakai margarin sebagai pengganti minyak saat menumis?,substitusi_bahan,synthetic
+"kalau pisang nggak ada, buah apa yang bisa menggantikannya?",substitusi_bahan,synthetic
+alternatif ikan untuk sumber protein kalau mau masak tanpa seafood?,substitusi_bahan,synthetic
+bisa ganti tepung terigu dengan tepung beras untuk gorengan?,substitusi_bahan,synthetic
+apa pengganti gula merah yang rasanya paling mendekati?,substitusi_bahan,synthetic
+"aku nggak punya santan, bahan pengganti yang cocok apa ya?",substitusi_bahan,synthetic
+"mau masak Soto Ayam, bahan apa aja yang harus dibeli?",daftar_belanja,synthetic
+tolong buat daftar belanja untuk bikin Opor Ayam,daftar_belanja,synthetic
+"kalau mau bikin rendang untuk keluarga, perlu beli apa saja?",daftar_belanja,synthetic
+list belanja buat menu makan malam besok dong,daftar_belanja,synthetic
+apa saja yang perlu saya beli untuk membuat Capcay?,daftar_belanja,synthetic
+bantu susun daftar bahan untuk membuat Gado-Gado,daftar_belanja,synthetic
+"aku mau bikin bekal seminggu, tolong buat list belanjanya",daftar_belanja,synthetic
+bahan belanja untuk membuat Puding Cokelat apa aja ya?,daftar_belanja,synthetic
+Please make a grocery list for chicken soup.,daftar_belanja,synthetic
+"kalau mau masak tiga menu sekaligus, bisa gabungkan daftar belanjanya?",daftar_belanja,synthetic
+daftar belanja untuk bikin nasi uduk dan telur balado,daftar_belanja,synthetic
+tolong hitungkan kebutuhan bahan belanja untuk 5 porsi Sayur Lodeh,daftar_belanja,synthetic
+"mau bikin camilan Pisang Goreng, apa yang harus disiapkan dari pasar?",daftar_belanja,synthetic
+list bahan yg mesti dibeli buat masak pempek,daftar_belanja,synthetic
+"aku mau masak buat acara keluarga, bantu catat belanjaannya",daftar_belanja,synthetic
+beli apa aja kalau rencananya mau bikin Soto Ayam dan Tempe Orek?,daftar_belanja,synthetic
+"bahan untuk bikin Klepon belum lengkap, apa yang perlu dibeli?",daftar_belanja,synthetic
+"kalau mau masak Semur Daging, apa saja yang harus masuk keranjang?",daftar_belanja,synthetic
+tolong susun kebutuhan belanja untuk membuat empat porsi Pepes Ikan,daftar_belanja,synthetic
+apa saja bahan yang perlu dibeli untuk membuat sarapan besok?,daftar_belanja,synthetic
+"aku mau bikin Martabak Manis, tulis daftar belanja yang lengkap ya",daftar_belanja,synthetic
+list belanja buat bikin rawon dong,daftar_belanja,synthetic
+berapa banyak bahan yang perlu dibeli untuk acara makan 10 orang?,daftar_belanja,synthetic
+bisa gabungkan bahan belanja untuk Sop Ayam dan Sayur Asem?,daftar_belanja,synthetic
+tolong buat daftar belanja mingguan berdasarkan menu yang sudah kupilih,daftar_belanja,synthetic
+bahan dapur apa yang harus dibeli untuk bikin Nasi Goreng?,daftar_belanja,synthetic
+"aku mau bikin dessert buat tamu, apa aja yg perlu dibeli?",daftar_belanja,synthetic
+Please list everything I need to make homemade pempek.,daftar_belanja,synthetic
+"kalau mau bikin kolak pisang untuk 8 orang, belanja berapa banyak?",daftar_belanja,synthetic
+buat daftar belanja untuk menu makan siang kantor besok,daftar_belanja,synthetic
+apa saja yang harus dibeli untuk membuat Tahu Isi dan Tempe Mendoan?,daftar_belanja,synthetic
+tolong rinci bahan belanja untuk bikin Udang Balado,daftar_belanja,synthetic
+"aku mau masak tanpa bolak-balik ke pasar, susun list belanja beberapa menu",daftar_belanja,synthetic
+beli bahan apa untuk membuat Es Buah satu mangkuk besar?,daftar_belanja,synthetic
+bisa hitung total kebutuhan bahan kalau aku masak untuk 6 orang?,daftar_belanja,synthetic
+list belanja utk bikin Pecel Sayur dan Nasi Uduk,daftar_belanja,synthetic
+tolong buat checklist belanja untuk menu keluarga akhir pekan,daftar_belanja,synthetic
+apa saja yang perlu dibeli agar bisa memasak Semur Daging malam ini?,daftar_belanja,synthetic
+"bantu susun menu makan selama 3 hari dong, biar gak bingung tiap hari",rencana_menu,synthetic
+tolong buatkan jadwal makan sehat untuk satu minggu.,rencana_menu,synthetic
+aku mau meal plan 5 hari yang murah buat anak kos,rencana_menu,synthetic
+"Atur menu sarapan, makan siang, dan makan malam selama tiga hari.",rencana_menu,synthetic
+bisa buatin rencana makan seminggu yang gak terlalu banyak kalori?,rencana_menu,synthetic
+"jadwal menu diet 7 hari dong, tapi makanannya jangan monoton",rencana_menu,synthetic
+"Untuk minggu depan, saya membutuhkan susunan menu makan keluarga selama tujuh hari.",rencana_menu,synthetic
+"pengen nyiapin menu bekal kampus dari senin sampai jumat, bantu dong",rencana_menu,synthetic
+Make me a healthy 7-day meal plan with simple Indonesian dishes.,rencana_menu,synthetic
+menu makan sehari-hari selama seminggu yang hemat apa ya?,rencana_menu,synthetic
+"aku butuh jadwal makan 3 hari ke depan, lengkap dari pagi sampai malam",rencana_menu,synthetic
+Susunkan rencana menu vegetarian untuk lima hari berturut-turut.,rencana_menu,synthetic
+bisa atur menu makan siang selama seminggu buat aku?,rencana_menu,synthetic
+"meal plan 1 minggu buat nurunin berat badan, jangan mahal-mahal ya",rencana_menu,synthetic
+tolong variasikan menu sarapan untuk 7 hari supaya nggak bosan,rencana_menu,synthetic
+"Kalau setiap hari harus masak sendiri, bagaimana pembagian menu untuk satu minggu?",rencana_menu,synthetic
+buat jadwal masakan rumahan dari senin sampai minggu dong,rencana_menu,synthetic
+"aku mau meal prep utk 4 hari, menunya sekalian diatur ya",rencana_menu,synthetic
+Can you plan breakfast and dinner for the next five days?,rencana_menu,synthetic
+Rencana menu makan malam selama tujuh hari dengan biaya terbatas.,rencana_menu,synthetic
+bantu atur menu 3 hari yang cocok buat anak-anak dan gak pedas,rencana_menu,synthetic
+"Jadwalkan menu makan sehat untuk pagi, siang, dan malam selama lima hari.",rencana_menu,synthetic
+"minggu ini mau lebih hemat, buatin jadwal makan 7 hari ya",rencana_menu,synthetic
+"aku pengen menu diet selama dua minggu, tapi tetap ada variasi lauk",rencana_menu,synthetic
+Please create a weekly Indonesian meal schedule for my family.,rencana_menu,synthetic
+bisa buatin menu sahur dan buka puasa untuk 5 hari ke depan?,rencana_menu,synthetic
+Susun jadwal makan selama empat hari dengan pilihan makanan tinggi protein.,rencana_menu,synthetic
+"aku sering bingung mau masak apa tiap hari, tolong atur menu seminggu",rencana_menu,synthetic
+buat rencana makan 3 hari yang praktis karena aku pulang kuliah sore,rencana_menu,synthetic
+"Jadwal menu bekal sekolah untuk hari Senin sampai Jumat, ya.",rencana_menu,synthetic
+"menu makan siang dan malam buat seminggu, budget 200 ribu bisa?",rencana_menu,synthetic
+Atur rotasi menu masakan rumahan selama dua minggu agar tidak berulang.,rencana_menu,synthetic
+"aku mau nyiapin makanan beberapa hari sekaligus, tolong buat jadwal meal prep",rencana_menu,synthetic
+How about a 5-day budget-friendly meal plan for college students?,rencana_menu,synthetic
+"tolong susun menu makan untuk keluarga selama 6 hari, dari sarapan sampai makan malam",rencana_menu,synthetic
+bikin jadwal konsumsi makanan rendah kalori selama seminggu dong,rencana_menu,synthetic
+Apakah Anda bisa menyusun rencana menu makan untuk tiga hari dengan anggaran terbatas?,rencana_menu,synthetic
+"jadwal menu buka puasa selama seminggu, variasi makanan dan minumannya ya",rencana_menu,synthetic
+aku butuh perencanaan menu untuk 7 hari ke depan biar belanja dan masak lebih teratur,rencana_menu,synthetic
+"Create a two-week meal plan with breakfast, lunch, and dinner.",rencana_menu,synthetic
+berapa menit idealnya merebus telur supaya kuningnya setengah matang?,tips_masak,synthetic
+biar tempe goreng tetap renyah walau udah dingin gimana sih,tips_masak,synthetic
+Bagaimana cara menyimpan bayam agar tidak cepat layu di kulkas?,tips_masak,synthetic
+ayam kalau dicuci sebelum dimasak itu perlu nggak?,tips_masak,synthetic
+Tips motong bawang merah biar mata nggak perih dong,tips_masak,synthetic
+kentang yang sudah dikupas sebaiknya direndam air atau tidak?,tips_masak,synthetic
+gmn cara goreng ikan biar gak lengket di wajan,tips_masak,synthetic
+Kenapa nasi sering jadi lembek saat dimasak di rice cooker?,tips_masak,synthetic
+How do I keep fried chicken crispy for longer?,tips_masak,synthetic
+apa bedanya santan instan dan santan perasan?,tips_masak,synthetic
+"Kalau mau menumis bawang, minyaknya harus panas dulu?",tips_masak,synthetic
+cara nyimpen tahu yg benar supaya tahan beberapa hari,tips_masak,synthetic
+Udang sebaiknya dibersihkan sampai bagian mana sebelum dimasak?,tips_masak,synthetic
+"Jangan sampai kangkung berubah hitam setelah dimasak, caranya?",tips_masak,synthetic
+berapa lama daging sapi harus direbus supaya empuk tanpa presto,tips_masak,synthetic
+Tips supaya telur dadar nggak gampang hancur pas dibalik,tips_masak,synthetic
+apakah sayuran perlu dicuci sebelum dipotong atau setelah dipotong?,tips_masak,synthetic
+cara menghilangkan bau amis ikan tanpa merusak teksturnya,tips_masak,synthetic
+Why does my garlic burn so quickly when sautéing?,tips_masak,synthetic
+bawang putih lebih baik dicincang atau dihaluskan untuk tumisan?,tips_masak,synthetic
+Bagaimana cara mengetahui minyak goreng sudah cukup panas?,tips_masak,synthetic
+"kol yg disimpan semalaman kok jadi bau, penyebabnya apa",tips_masak,synthetic
+BIAR NASI GORENG GAK TERLALU BASAH GIMANA?,tips_masak,synthetic
+Apakah daging ayam mentah boleh disimpan berdekatan dengan sayuran?,tips_masak,synthetic
+berapa suhu minyak yg pas buat deep frying?,tips_masak,synthetic
+cara mengupas kulit kentang dengan cepat tanpa banyak terbuang,tips_masak,synthetic
+"Kalau merebus jagung, sebaiknya airnya sudah mendidih atau dari awal?",tips_masak,synthetic
+Kenapa tempee kadang terasa asam setelah disimpan?,tips_masak,synthetic
+What's the best way to thaw frozen fish safely?,tips_masak,synthetic
+bagaimana menjaga warna hijau bayam saat direbus?,tips_masak,synthetic
+Apakah wajan perlu dipanaskan terlebih dahulu sebelum memasukkan telur?,tips_masak,synthetic
+tips motong daging sapi melawan serat itu gimana sih,tips_masak,synthetic
+berapa lama santan boleh dibiarkan di suhu ruang sebelum basi?,tips_masak,synthetic
+cara simpan cabai dan tomat biar awet lebih lama dong,tips_masak,synthetic
+Kenapa gorengan menyerap terlalu banyak minyak?,tips_masak,synthetic
+boleh gak mencairkan ayam beku pakai air panas?,tips_masak,synthetic
+Bagaimana membedakan telur yang masih segar dengan telur yang sudah lama?,tips_masak,synthetic
+"aku selalu gagal bikin adonan tepung gak menggumpal, ada tips?",tips_masak,synthetic
+Does rinsing rice several times actually make a difference?,tips_masak,synthetic
+cara merebus mie supaya gak lengket satu sama lain,tips_masak,synthetic
+hai QuickRecipe!,bantuan,synthetic
+"selamat pagi, ada yang bisa bantu?",bantuan,synthetic
+"Permisi, apakah saya sedang terhubung dengan asisten QuickRecipe?",bantuan,synthetic
+"terima kasih, jawabannya membantu sekali",bantuan,synthetic
+"oke sip, noted",bantuan,synthetic
+"Selamat malam, semoga harimu menyenangkan",bantuan,synthetic
+pagi minnn,bantuan,synthetic
+kamu bisa bantu aku soal apa aja?,bantuan,synthetic
+QuickRecipe ini bisa digunakan untuk apa?,bantuan,synthetic
+gimana cara pakai aplikasi ini?,bantuan,synthetic
+cara mulai tanya resep di sini gimana?,bantuan,synthetic
+Apakah saya bisa bertanya menggunakan bahasa sehari-hari?,bantuan,synthetic
+bisa jawab pertanyaan tentang masakan juga gak?,bantuan,synthetic
+fitur apa saja yang tersedia di aplikasi ini?,bantuan,synthetic
+"aku baru pertama kali pake, mulai dari mana ya?",bantuan,synthetic
+"Kalau mau mencari resep, saya harus mengetik apa?",bantuan,synthetic
+Can you help me find recipes?,bantuan,synthetic
+Do you understand English too?,bantuan,synthetic
+Apakah aplikasi ini dapat membantu pengguna pemula yang belum bisa memasak?,bantuan,synthetic
+aku harus nulis pertanyaan lengkap atau singkat aja?,bantuan,synthetic
+gmn cara kirim pertanyaan di chat ini?,bantuan,synthetic
+"Kalau jawabannya kurang sesuai, boleh tanya ulang?",bantuan,synthetic
+Apakah ada batas jumlah pertanyaan yang bisa saya ajukan?,bantuan,synthetic
+kok jawabannya tadi gak muncul ya?,bantuan,synthetic
+"eh, aku salah ketik tadi wkwk",bantuan,synthetic
+bisa ulangi jawaban sebelumnya?,bantuan,synthetic
+"Terima kasih atas bantuannya, sangat bermanfaat.",bantuan,synthetic
+fitur ini bisa kasih info kandungan gizi juga?,bantuan,synthetic
+bisa bantu jelasin istilah masak yg aku ga ngerti?,bantuan,synthetic
+Apakah saya dapat meminta penjelasan yang lebih sederhana?,bantuan,synthetic
+"Hi, I'm new here. How does this app work?",bantuan,synthetic
+"Nice, makasih udah bantuin!",bantuan,synthetic
+"permisi min, boleh tanya-tanya di sini?",bantuan,synthetic
+aku mau coba fitur chatnya dulu nih,bantuan,synthetic
+"Good morning, are you available to help?",bantuan,synthetic
+"makasih, nanti aku coba lagi ya",bantuan,synthetic
+Besok cuaca di Medan bakal hujan nggak?,di_luar_topik,synthetic
+berapa harga cabai merah hari ini di pasar?,di_luar_topik,synthetic
+Restoran Padang terdekat dari lokasi saya di mana?,di_luar_topik,synthetic
+resep sukses jadi mahasiswa berprestasi itu gimana?,di_luar_topik,synthetic
+"kalau nabung 20 ribu sehari, setahun dapat berapa?",di_luar_topik,synthetic
+Rekomendasi laptop untuk mahasiswa ilmu komputer dong,di_luar_topik,synthetic
+cara mengatasi laptop yang tiba-tiba blue screen,di_luar_topik,synthetic
+harga beras 5 kg sekarang berapa ya?,di_luar_topik,synthetic
+Apakah ada promo tiket pesawat ke Bali bulan depan?,di_luar_topik,synthetic
+kalori yang terbakar kalau lari 5 km berapa?,di_luar_topik,synthetic
+film komedi terbaru yang bagus apa?,di_luar_topik,synthetic
+siapa pemenang pertandingan sepak bola tadi malam?,di_luar_topik,synthetic
+"bawang merah sekarang mahal banget, kenapa ya?",di_luar_topik,synthetic
+Jadwal kereta Medan ke Binjai hari ini tersedia?,di_luar_topik,synthetic
+cara mengurus paspor untuk pertama kali,di_luar_topik,synthetic
+"aku lagi cari kos dekat kampus, ada rekomendasi?",di_luar_topik,synthetic
+berapa kurs rupiah terhadap dolar hari ini?,di_luar_topik,synthetic
+Tips supaya cepat tidur malam dong,di_luar_topik,synthetic
+apa manfaat olahraga jalan kaki setiap pagi?,di_luar_topik,synthetic
+tolong jelaskan cara kerja algoritma machine learning,di_luar_topik,synthetic
+resep hubungan yang langgeng itu apa sih?,di_luar_topik,synthetic
+harga saham BBRI hari ini naik atau turun?,di_luar_topik,synthetic
+Apakah hujan akan turun di sekitar rumah saya sore ini?,di_luar_topik,synthetic
+beli tiket konser online lewat mana ya?,di_luar_topik,synthetic
+cara menghilangkan noda tinta di baju putih,di_luar_topik,synthetic
+berapa biaya perpanjangan SIM C tahun ini?,di_luar_topik,synthetic
+rekomendasi tempat wisata di sekitar Danau Toba,di_luar_topik,synthetic
+"aku mau belajar bahasa Inggris dari nol, mulai dari mana?",di_luar_topik,synthetic
+aplikasi buat edit video yang ringan apa ya,di_luar_topik,synthetic
+kenapa harga emas bisa naik turun?,di_luar_topik,synthetic
+makanan favorit presiden Indonesia siapa?,di_luar_topik,synthetic
+berapa jarak bumi ke bulan?,di_luar_topik,synthetic
+Can you recommend a good smartphone under five million rupiah?,di_luar_topik,synthetic
+How do I improve my public speaking skills?,di_luar_topik,synthetic
+What's the latest news about artificial intelligence?,di_luar_topik,synthetic
+bisa bantu hitung IPK kalau nilainya segini?,di_luar_topik,synthetic
+jadwal pendaftaran beasiswa LPDP tahun depan kapan?,di_luar_topik,synthetic
+cara bikin CV yang menarik untuk magang,di_luar_topik,synthetic
+apakah minum kopi setiap hari berdampak buruk bagi tubuh?,di_luar_topik,synthetic
+tolong carikan berita terbaru tentang perkembangan teknologi,di_luar_topik,synthetic

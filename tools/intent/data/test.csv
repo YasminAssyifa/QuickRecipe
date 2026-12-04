@@ -1,1 +1,30 @@
 text,intent,source
+tolongin aku dong,bantuan,team
+eh bisa bantu ga,bantuan,team
+ada contoh pertanyaan ga?,bantuan,team
+hmm kamu bisa apa aja,bantuan,team
+"kira kira aku tanya soal resep, bisa?",bantuan,team
+tolonggg aku lapar,bantuan,team
+apa yang bisa kutanya?,bantuan,team
+aku bingung nih mau nanya apa,bantuan,team
+kurang tau cara pakai,bantuan,team
+coba bantu aku,bantuan,team
+"untuk 7 hari kedepan, bikin rencana menu sesuai kulkas dong",rencana_menu,team
+"besok rencana full protein, resep resep apa aja yg bagus",rencana_menu,team
+"kata dokter kurangin makanan berlemak untuk 3 hari kedepan, bisa bikin rencana resepnya ga?",rencana_menu,team
+Isi kulkasku bisa untuk berapa hari? dan resep apa aja?,rencana_menu,team
+"lagi suka ayam nih, besok rekomendasi resep ada ga untuk full day?",rencana_menu,team
+"mau makan daging hari ini, besok telur, besoknya lagi ayam",rencana_menu,team
+"hari ini skip dulu yang ada susunya, besok baru bisa, ada plannya ga?",rencana_menu,team
+"hari ini mau makanan yang pedas buat sarapan, makan siang dan makan malam, apa aja yg bisa?",rencana_menu,team
+"aku lagi diet gula, kasih rekomendasi resep",cari_resep,team
+resep buat bekal yg simple,cari_resep,team
+sarapan bergizi yg ga terlalu tinggi kalori,cari_resep,team
+mau resep pedes yg bisa buat sharing,cari_resep,team
+resep kalori rendah buat diet,cari_resep,team
+mau resep yg cepet,cari_resep,team
+"resep gampang, praktis dan cepat",cari_resep,team
+resep yg lagi populer skrg,cari_resep,team
+mau yg manis manis,cari_resep,team
+makan malam pedas manis,cari_resep,team
+"sesuain ama kulkas deh buat hari ini, apa aja yg bisa dibikin?",pakai_kulkas,team

@@ -11,6 +11,7 @@ import 'package:quick_recipe/screens/recipe_matches_screen.dart';
 import 'package:quick_recipe/screens/ai_screen.dart';
 import 'package:quick_recipe/services/chat_repository.dart';
 import 'package:quick_recipe/screens/use_ingredients_screen.dart';
+import 'package:quick_recipe/screens/step_screen.dart';
 import 'package:quick_recipe/widgets/shared_widgets.dart';
 
 import 'support/fake_ai.dart';
@@ -383,6 +384,42 @@ void main() {
     expect(find.text('Available: Egg'), findsOneWidget);
     expect(find.text('Still needed: Cooked rice'), findsOneWidget);
   });
+  testWidgets('Recipe matches rank like the AI and show substitutes', (
+    tester,
+  ) async {
+    FridgeItem item(String name) => FridgeItem(
+      id: name,
+      name: name,
+      amount: 1,
+      unit: 'pcs',
+      categoryId: 'other',
+    );
+    final repo = FakeKitchen()
+      ..catalog = [
+        TestRecipe('rice', {
+          'name': 'Egg rice',
+          'ingredientsName': ['Egg', 'Cooked rice'],
+        }),
+        TestRecipe('kolak', {
+          'name': 'Kolak Pisang',
+          'ingredientsName': ['Pisang', 'Santan', 'Gula merah'],
+        }),
+      ];
+    await tester.pumpWidget(
+      host(
+        repo,
+        RecipeMatchesScreen(
+          fridge: [item('Pisang'), item('Gula merah'), item('Susu'), item('Telur')],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Swap from your fridge: santan with susu'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Kolak Pisang')).dy,
+      lessThan(tester.getTopLeft(find.text('Egg rice')).dy),
+    );
+  });
   testWidgets('AI rejects empty input and asks guests to sign in', (
     tester,
   ) async {
@@ -519,6 +556,48 @@ void main() {
     expect(byName['Dinner']!.recipeIds, ['r']);
     expect(byName['Quick']!.recipeIds, isEmpty);
   });
+  testWidgets('Finishing a recipe offers to update the fridge', (
+    tester,
+  ) async {
+    final repo = FakeKitchen()..items = [sample()];
+    final recipe = TestRecipe('r', {
+      'name': 'Egg rice',
+      'image': 'https://example.com/egg-rice.jpg',
+      'step': ['Cook the rice with the egg.'],
+      'ingredientsName': ['Egg', 'Cooked rice', 'Salt'],
+      'ingredientsAmount': [50, 100, 1],
+    });
+    await tester.pumpWidget(
+      host(
+        repo,
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => StepScreen(documentSnapshot: recipe),
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finish Cooking'));
+    await tester.pumpAndSettle();
+    expect(find.text('Update your fridge?'), findsOneWidget);
+    await tester.tap(find.text('Update'));
+    await tester.pumpAndSettle();
+    expect(find.byType(UseIngredientsScreen), findsOneWidget);
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      isTrue,
+    );
+  });
   testWidgets('Recipe photo shows an icon when it cannot load', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -532,6 +611,20 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byIcon(Iconsax.gallery_slash), findsOneWidget);
+  });
+  testWidgets('AI shortcut is hidden before signing in', (tester) async {
+    aiShortcutVisible.value = true;
+    await tester.pumpWidget(
+      Provider<AiRepository?>.value(
+        value: null,
+        child: MaterialApp(
+          builder: (_, child) => AiShortcutLayer(child: child!),
+          home: const Scaffold(body: Text('Sign in')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Open QuickRecipe AI'), findsNothing);
   });
   testWidgets('AI shortcut opens AI and hides on AI screen', (tester) async {
     aiShortcutVisible.value = true;

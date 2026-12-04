@@ -33,7 +33,7 @@ class MyApp extends StatelessWidget {
           update: (_, account, previous) => account.uid == null ? null : previous is FirebaseKitchenRepository && previous.uid == account.uid ? previous : FirebaseKitchenRepository(account.uid!),
         ),
         ProxyProvider2<ProfileProvider, KitchenRepository?, AiRepository?>(
-          update: (_, account, kitchen, previous) => account.uid == null || kitchen == null ? null : previous is RecipeGuideRepository && previous.uid == account.uid && previous.kitchen == kitchen ? previous : RecipeGuideRepository(account.uid!, kitchen),
+          update: (_, account, kitchen, previous) => account.uid == null || kitchen == null || account.isAdmin ? null : previous is RecipeGuideRepository && previous.uid == account.uid && previous.kitchen == kitchen ? previous : RecipeGuideRepository(account.uid!, kitchen),
         ),
         ProxyProvider<ProfileProvider, RecipeAdminRepository?>(
           update: (_, account, previous) => account.uid == null ? null : previous is FirebaseRecipeAdminRepository && previous.uid == account.uid ? previous : FirebaseRecipeAdminRepository(account.uid!),
