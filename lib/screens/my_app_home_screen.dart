@@ -7,6 +7,7 @@ import 'package:quick_recipe/widgets/food_items_display.dart';
 import 'package:quick_recipe/widgets/my_icon_button.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:quick_recipe/screens/profile_screen.dart';
+import 'package:quick_recipe/screens/recipe_detail_screen.dart';
 import 'package:quick_recipe/services/kitchen_repository.dart';
 import 'package:quick_recipe/screens/view_all_items.dart';
 
@@ -47,6 +48,7 @@ class _MyAppHomeScreenState extends State<MyAppHomeScreen> {
 
   void _clearSearch() => setState(() {
     _searchController.clear();
+    _removeSuggestions();
     FocusScope.of(context).unfocus();
   });
 
@@ -325,13 +327,149 @@ class _MyAppHomeScreenState extends State<MyAppHomeScreen> {
     );
   }
 
+  final LayerLink _layerLink = LayerLink();
+  final GlobalKey _searchBarKey = GlobalKey();
+  OverlayEntry? _suggestionOverlay;
+  // Opened once per dropdown, so typing only refreshes the list instead of
+  // starting a new Firestore listener on every key press.
+  Stream<QuerySnapshot>? _suggestionRecipes;
+
+  void _showSuggestions() {
+    if (_query.isEmpty) {
+      _removeSuggestions();
+      return;
+    }
+
+    // If overlay already exists, just refresh its contents.
+    if (_suggestionOverlay != null) {
+      _suggestionOverlay!.markNeedsBuild();
+      return;
+    }
+
+    _suggestionRecipes = allRecipes.snapshots();
+    _suggestionOverlay = OverlayEntry(
+      builder: (overlayContext) {
+        final renderBox =
+            _searchBarKey.currentContext?.findRenderObject() as RenderBox?;
+
+        final searchWidth =
+            renderBox?.size.width ??
+            MediaQuery.sizeOf(overlayContext).width - 30;
+
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // Tap outside to close suggestions
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: _removeSuggestions,
+                child: const SizedBox.expand(),
+              ),
+            ),
+
+            // Floating dropdown attached to search bar
+            CompositedTransformFollower(
+              link: _layerLink,
+              showWhenUnlinked: false,
+              offset: const Offset(0, 55),
+              child: Material(
+                elevation: 8,
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  width: searchWidth,
+                  child: StreamBuilder(
+                    stream: _suggestionRecipes,
+                    builder: (context, AsyncSnapshot<QuerySnapshot> snapshot) {
+                      if (!snapshot.hasData || snapshot.hasError) {
+                        return const SizedBox();
+                      }
+
+                      final query = _query;
+
+                      final suggestions = snapshot.data!.docs
+                          .where((doc) => _matches(doc, query))
+                          .take(5)
+                          .toList();
+
+                      if (suggestions.isEmpty) {
+                        return const Padding(
+                          padding: EdgeInsets.all(15),
+                          child: Text(
+                            'No recipes found.',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                        );
+                      }
+
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: suggestions.map((doc) {
+                          return ListTile(
+                            dense: true,
+                            leading: const Icon(Iconsax.receipt_item, size: 20),
+                            title: Text(
+                              doc['name'].toString(),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            onTap: () {
+                              _removeSuggestions();
+
+                              Navigator.push(
+                                this.context,
+                                MaterialPageRoute(
+                                  settings: const RouteSettings(
+                                    name: '/recipe-detail',
+                                  ),
+                                  builder: (context) =>
+                                      RecipeDetailScreen(documentSnapshot: doc),
+                                ),
+                              );
+                            },
+                          );
+                        }).toList(),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    Overlay.of(context, rootOverlay: true).insert(_suggestionOverlay!);
+  }
+
+  void _removeSuggestions() {
+    _suggestionOverlay?.remove();
+    _suggestionOverlay = null;
+    _suggestionRecipes = null;
+  }
+
   Widget mySearchBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 22),
-      child: TextField(
+      child: CompositedTransformTarget(
+        link: _layerLink,
+        child: TextField(
+          key: _searchBarKey,
           controller: _searchController,
 
-          onChanged: (value) => setState(() {}),
+          onChanged: (value) {
+            setState(() {});
+
+            if (value.trim().isNotEmpty) {
+              _showSuggestions();
+            } else {
+              _removeSuggestions();
+            }
+          },
 
           decoration: InputDecoration(
             filled: true,
@@ -359,6 +497,7 @@ class _MyAppHomeScreenState extends State<MyAppHomeScreen> {
                 : null,
           ),
         ),
+      ),
     );
   }
 
@@ -390,6 +529,7 @@ class _MyAppHomeScreenState extends State<MyAppHomeScreen> {
 
   @override
   void dispose() {
+    _removeSuggestions();
     _searchController.dispose();
     super.dispose();
   }

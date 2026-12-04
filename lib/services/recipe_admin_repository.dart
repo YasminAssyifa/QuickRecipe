@@ -96,6 +96,9 @@ abstract class RecipeAdminRepository {
   Future<List<String>> categories();
   Future<List<DocumentSnapshot<Map<String, dynamic>>>> recipes();
 
+  /// One recipe, or null when it no longer exists.
+  Future<DocumentSnapshot<Map<String, dynamic>>?> recipe(String id);
+
   /// Whether another recipe already uses [image]. The image URL is the hero
   /// tag of a recipe, so it must be unique.
   Future<bool> imageInUse(String image, {String? exceptId});
@@ -132,6 +135,14 @@ class FirebaseRecipeAdminRepository implements RecipeAdminRepository {
         '${b.data()['name']}'.toLowerCase(),
       ),
     );
+  }
+
+  @override
+  Future<DocumentSnapshot<Map<String, dynamic>>?> recipe(String id) async {
+    final doc = await _recipes
+        .doc(id)
+        .get(const GetOptions(source: Source.server));
+    return doc.exists ? doc : null;
   }
 
   @override
@@ -188,9 +199,49 @@ class FirebaseRecipeAdminRepository implements RecipeAdminRepository {
 enum InsightKind { category, mostSaved, unsaved, incomplete }
 
 class DashboardInsight {
-  const DashboardInsight(this.kind, this.title, this.description);
+  const DashboardInsight(
+    this.kind,
+    this.title,
+    this.description, {
+    this.recipeIds = const [],
+    this.category,
+  });
   final InsightKind kind;
   final String title, description;
+
+  /// The recipes behind the insight, such as the incomplete ones.
+  final List<String> recipeIds;
+
+  /// The category the insight is about, for the category insight.
+  final String? category;
+}
+
+/// What a recipe still lacks before it is complete, such as an image or
+/// steps. Empty for a complete recipe.
+List<String> recipeMissing(
+  Map<String, dynamic> recipe,
+  List<String> categories,
+) {
+  final ingredients = recipe['ingredientsName'];
+  final amounts = recipe['ingredientsAmount'];
+  final steps = recipe['step'];
+  final time = recipe['time'];
+  final calories = int.tryParse(
+    RegExp(r'\d+').stringMatch('${recipe['cal'] ?? ''}') ?? '',
+  );
+  return [
+    if (!'${recipe['image'] ?? ''}'.startsWith('http')) 'image',
+    if (!categories.contains(recipe['category'])) 'category',
+    if (time is! num || time <= 0) 'cooking time',
+    if (calories == null || calories <= 0) 'calories',
+    if (ingredients is! List || ingredients.length < 2) 'ingredients',
+    if (ingredients is List &&
+        (amounts is! List ||
+            amounts.length != ingredients.length ||
+            !amounts.every((amount) => amount is num && amount > 0)))
+      'amounts',
+    if (steps is! List || steps.isEmpty) 'steps',
+  ];
 }
 
 /// Numbers and insights shown on the admin dashboard.
@@ -234,10 +285,15 @@ class DashboardData {
     for (final id in favoriteIds) {
       if (names.containsKey(id)) saves[id] = (saves[id] ?? 0) + 1;
     }
-    final unsaved = names.keys.where((id) => !saves.containsKey(id)).length;
-    // final incomplete = recipes
-    //     .where((recipe) => !_complete(recipe, categories))
-    //     .length;
+    final unsavedIds = names.keys
+        .where((id) => !saves.containsKey(id))
+        .toList();
+    final unsaved = unsavedIds.length;
+    final incompleteIds = [
+      for (var i = 0; i < recipes.length; i++)
+        if (recipeMissing(recipes[i], categories).isNotEmpty) recipeIds[i],
+    ];
+    final incomplete = incompleteIds.length;
 
     return DashboardData(
       recipes: recipes.length,
@@ -255,16 +311,18 @@ class DashboardData {
           unsaved == 0
               ? 'Each recipe is in at least one favorite list.'
               : 'Consider reviewing their names and photos.',
+          recipeIds: unsavedIds,
         ),
-        // DashboardInsight(
-        //   InsightKind.incomplete,
-        //   incomplete == 0
-        //       ? 'All recipes are complete'
-        //       : '${_count(incomplete, 'recipe is', 'recipes are')} incomplete',
-        //   incomplete == 0
-        //       ? 'Every recipe has an image, steps and ingredient amounts.'
-        //       : 'Some recipes are missing images, steps, amounts or a valid category.',
-        // ),
+        DashboardInsight(
+          InsightKind.incomplete,
+          incomplete == 0
+              ? 'All recipes are complete'
+              : '${_count(incomplete, 'recipe is', 'recipes are')} incomplete',
+          incomplete == 0
+              ? 'Every recipe has an image, steps and ingredient amounts.'
+              : 'Some recipes are missing images, steps, amounts or a valid category.',
+          recipeIds: incompleteIds,
+        ),
       ],
     );
   }
@@ -274,28 +332,6 @@ class DashboardData {
 
   static String _count(int value, String one, String many) =>
       '$value ${value == 1 ? one : many}';
-
-  // static bool _complete(Map<String, dynamic> recipe, List<String> categories) {
-  //   final ingredients = recipe['ingredientsName'];
-  //   final amounts = recipe['ingredientsAmount'];
-  //   final steps = recipe['step'];
-  //   final calories = int.tryParse(
-  //     RegExp(r'\d+').stringMatch('${recipe['cal'] ?? ''}') ?? '',
-  //   );
-  //   return '${recipe['image'] ?? ''}'.startsWith('http') &&
-  //       categories.contains(recipe['category']) &&
-  //       recipe['time'] is num &&
-  //       (recipe['time'] as num) > 0 &&
-  //       calories != null &&
-  //       calories > 0 &&
-  //       ingredients is List &&
-  //       ingredients.length >= 2 &&
-  //       amounts is List &&
-  //       amounts.length == ingredients.length &&
-  //       amounts.every((amount) => amount is num && amount > 0) &&
-  //       steps is List &&
-  //       steps.isNotEmpty;
-  // }
 
   static DashboardInsight _categoryInsight(Map<String, int> perCategory) {
     if (perCategory.isEmpty) {
@@ -314,6 +350,7 @@ class DashboardData {
           ? '${smallest.key} has no recipes yet'
           : '${smallest.key} has only ${_count(smallest.value, 'recipe', 'recipes')}',
       'Add more ${smallest.key} recipes to balance the catalog.',
+      category: smallest.key,
     );
   }
 
@@ -333,6 +370,7 @@ class DashboardData {
       InsightKind.mostSaved,
       'Most saved: ${names[top.key]}',
       'This recipe has been saved by ${_count(top.value, 'user', 'users')}.',
+      recipeIds: [top.key],
     );
   }
 }

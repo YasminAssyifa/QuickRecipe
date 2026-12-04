@@ -27,6 +27,12 @@ class FakeRecipeAdmin implements RecipeAdminRepository {
   }
 
   @override
+  Future<DocumentSnapshot<Map<String, dynamic>>?> recipe(String id) async {
+    if (failLoad) throw StateError('Offline');
+    return catalog.where((recipe) => recipe.id == id).firstOrNull;
+  }
+
+  @override
   Future<bool> imageInUse(String image, {String? exceptId}) async => imageTaken;
 
   @override

@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:quick_recipe/widgets/shared_widgets.dart';
 import 'package:quick_recipe/services/recipe_admin_repository.dart';
 import 'package:quick_recipe/screens/admin_recipe_list_screen.dart';
+import 'package:quick_recipe/screens/admin_add_recipe_screen.dart';
 
 class AdminMainScreen extends StatefulWidget {
   const AdminMainScreen({super.key});
@@ -51,6 +52,57 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
     } catch (_) {
       // The dashboard shows the error with a retry button.
     }
+  }
+
+  /// Whether tapping [insight] has something to show.
+  bool _opens(DashboardInsight insight) => insight.kind == InsightKind.category
+      ? insight.category != null
+      : insight.recipeIds.isNotEmpty;
+
+  /// Opens the recipes behind an insight, then refreshes the numbers.
+  Future<void> _open(DashboardInsight insight) async {
+    final repo = _repo;
+    if (repo == null) return;
+    Widget? screen;
+    switch (insight.kind) {
+      case InsightKind.mostSaved:
+        try {
+          final recipe = await repo.recipe(insight.recipeIds.first);
+          if (!mounted) return;
+          if (recipe == null) {
+            showMessage(context, 'This recipe is no longer available.');
+            _reload();
+            return;
+          }
+          screen = AdminAddRecipeScreen(recipe: recipe);
+        } catch (error) {
+          if (mounted) showMessage(context, messageFor(error));
+          return;
+        }
+      case InsightKind.category:
+        screen = AdminRecipeListScreen(
+          filter: RecipeListFilter(
+            '${insight.category} recipes',
+            category: insight.category,
+          ),
+        );
+      case InsightKind.unsaved:
+        screen = AdminRecipeListScreen(
+          filter: RecipeListFilter(
+            'No favorites yet',
+            recipeIds: insight.recipeIds.toSet(),
+          ),
+        );
+      case InsightKind.incomplete:
+        screen = const AdminRecipeListScreen(
+          filter: RecipeListFilter('Incomplete recipes', incomplete: true),
+        );
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => screen!),
+    );
+    if (mounted) _reload();
   }
 
   // Overview statistics, or a dash while they load
@@ -179,6 +231,9 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
                             title: insight.title,
                             description: insight.description,
                             icon: _insightIcons[insight.kind]!,
+                            onTap: _opens(insight)
+                                ? () => _open(insight)
+                                : null,
                           ),
                         ),
                       ),
@@ -232,7 +287,7 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
               if (mounted) _reload();
             },
             icon: const Icon(Iconsax.add, size: 18),
-            label: const Text('Add recipe'),
+            label: const Text('Manage recipes'),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.white,
               foregroundColor: kBannerColor,
@@ -314,69 +369,79 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
     required String title,
     required String description,
     required IconData icon,
+    VoidCallback? onTap,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Centered insight icon
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF7F4EF),
-              borderRadius: BorderRadius.circular(12),
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
             ),
-            child: Icon(icon, color: kprimaryColor, size: 23),
-          ),
-
-          const SizedBox(width: 13),
-
-          // Insight title and description
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  description,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey.shade600,
-                    height: 1.4,
-                  ),
-                ),
-              ],
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // Centered insight icon
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7F4EF),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: kprimaryColor, size: 23),
             ),
-          ),
 
-          const SizedBox(width: 8),
+            const SizedBox(width: 13),
 
-          // Right arrow
-          Icon(Iconsax.arrow_right_3, color: Colors.grey.shade500, size: 23),
-        ],
+            // Insight title and description
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    description,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey.shade600,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Right arrow, only when the card opens something
+            if (onTap != null) ...[
+              const SizedBox(width: 8),
+              Icon(
+                Iconsax.arrow_right_3,
+                color: Colors.grey.shade500,
+                size: 23,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
