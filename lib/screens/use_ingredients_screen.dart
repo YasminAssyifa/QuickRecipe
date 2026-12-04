@@ -62,7 +62,11 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
       return;
     }
     if (_selected.length > 50) {
-      showMessage(context, 'Select up to 50 ingredients at a time.', isError: true);
+      showMessage(
+        context,
+        'Select up to 50 ingredients at a time.',
+        isError: true,
+      );
       return;
     }
     if (!_form.currentState!.validate()) return;
@@ -70,7 +74,11 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
         .where((item) => _selected.contains(item.id))
         .toList();
     if (selected.length != _selected.length) {
-      showMessage(context, 'Your stock has changed. Select the available ingredients again.', isError: true);
+      showMessage(
+        context,
+        'Your stock has changed. Select the available ingredients again.',
+        isError: true,
+      );
       setState(() => _selected.retainAll(items.map((item) => item.id)));
       return;
     }
@@ -86,37 +94,33 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
     try {
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showCustomDialog(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Use these ingredients?'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var index = 0; index < selected.length; index++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      '${selected[index].name}: ${amountText(usages[index].amount)} ${selected[index].unit} used, ${amountText(remainingStock(selected[index], usages[index]))} ${selected[index].unit} left',
-                    ),
+        title: 'Use these ingredients?',
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var index = 0; index < selected.length; index++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    '${selected[index].name}: '
+                    '${amountText(usages[index].amount)} '
+                    '${selected[index].unit} used, '
+                    '${amountText(remainingStock(selected[index], usages[index]))} '
+                    '${selected[index].unit} left',
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Confirm'),
-            ),
-          ],
         ),
       );
+
+      if (confirmed != true) return;
+
+      // Continue with your existing ingredient usage logic.
       if (confirmed != true || !mounted) return;
       setState(() => _saving = true);
       await _repo.useStock(_operationId, usages);
@@ -156,8 +160,7 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
           if (items.isEmpty) {
             return FeedbackPanel(
               title: 'No ingredients in stock',
-              message:
-                  'Add ingredients or update their amounts in your fridge first.',
+              message: 'Add ingredients or update their amounts in your fridge first.',
               action: 'Back',
               onAction: () => Navigator.pop(context),
             );

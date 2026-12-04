@@ -5,6 +5,7 @@ import 'package:quick_recipe/services/account_repository.dart';
 
 import 'package:flutter/material.dart';
 import 'package:quick_recipe/utils/constants.dart';
+import 'package:quick_recipe/widgets/shared_widgets.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -36,9 +37,7 @@ class _SignupScreenState extends State<SignupScreen> {
     if (success) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(account.error ?? 'Please try again.')),
-      );
+      showMessage(context, account.error ?? 'Please try again.', isError: true);
     }
   }
 

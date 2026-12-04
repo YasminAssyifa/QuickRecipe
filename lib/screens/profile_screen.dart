@@ -37,26 +37,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
     FocusScope.of(context).unfocus();
     final success = await account.save(name: _name.text);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? 'Profile saved.'
-              : account.error ?? 'Unable to save profile.',
-        ),
-      ),
+    showMessage(
+      context,
+      success ? 'Profile saved.' : account.error ?? 'Unable to save profile.',
+      isError: !success,
     );
   }
 
   Future<void> _signOut() async {
     final account = context.read<ProfileProvider>();
-    if (!await confirmRemoval(
-          context,
-          'account',
-          title: 'Sign out?',
-          message: 'You can sign in again anytime.',
-          action: 'Sign out',
-        ) ||
+    if (await showCustomDialog(
+              context: context,
+              title: 'Sign out?',
+              icon: Icons.logout_rounded,
+              iconColor: kprimaryColor,
+              cancelText: 'Cancel',
+              confirmText: 'Sign out',
+              content: const Text(
+                'You can sign in again anytime.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15, color: Colors.black54),
+              ),
+            ) !=
+            true ||
         !mounted) {
       return;
     }
@@ -65,30 +68,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (account.uid == null) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(account.error ?? 'Unable to sign out.')),
+      showMessage(
+        context,
+        account.error ?? 'Unable to save profile.',
+        isError: true,
       );
     }
   }
 
   Future<void> _deleteAccount() async {
     final account = context.read<ProfileProvider>();
+
     final password = await showDialog<String>(
       context: context,
       builder: (_) => const _DeleteAccountDialog(),
     );
+
     if (password == null || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
+
     final success = await account.deleteAccount(password);
+
+    if (!mounted) return;
+
     if (success) {
-      navigator.popUntil((route) => route.isFirst);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Your account has been deleted.')),
-      );
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      showMessage(context, 'Your account has been deleted.');
     } else {
-      messenger.showSnackBar(
-        SnackBar(content: Text(account.error ?? 'Unable to delete account.')),
+      showMessage(
+        context,
+        account.error ?? 'Unable to delete account.',
+        isError: true,
       );
     }
   }

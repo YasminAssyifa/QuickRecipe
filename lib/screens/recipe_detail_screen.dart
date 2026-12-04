@@ -100,7 +100,12 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
 
                 Container(
                   width: double.infinity,
-                  padding: EdgeInsets.fromLTRB(20, 20, 20, 112 + MediaQuery.paddingOf(context).bottom),
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    20,
+                    20,
+                    112 + MediaQuery.paddingOf(context).bottom,
+                  ),
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.vertical(
@@ -173,7 +178,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       ),
                       for (final (title, names) in [
                         ('Tags', _labels('tags', recipeTagLabels)),
-                        ('Allergens', _labels('allergens', recipeAllergenLabels)),
+                        (
+                          'Allergens',
+                          _labels('allergens', recipeAllergenLabels),
+                        ),
                       ])
                         if (names.isNotEmpty)
                           Padding(
@@ -268,7 +276,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                                     '${index + 1}. ',
                                                     style: const TextStyle(
                                                       fontSize: 15,
-                                          
                                                     ),
                                                   ),
                                                   Expanded(
@@ -276,7 +283,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                                       step.toString(),
                                                       style: TextStyle(
                                                         fontSize: 15,
-                                                        color: Colors.grey.shade600,
+                                                        color: Colors
+                                                            .grey
+                                                            .shade600,
                                                         height: 1.4,
                                                       ),
                                                     ),
@@ -446,16 +455,17 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     FavoriteProvider provider,
   ) {
     return FloatingActionButton.extended(
+      onPressed: null,
       backgroundColor: Colors.white.withOpacity(0.8),
       elevation: 0,
-      onPressed: () => Navigator.push(context, MaterialPageRoute(settings: const RouteSettings(name: '/cooking-steps'), builder: (_) => StepScreen(documentSnapshot: widget.documentSnapshot))),
       label: Row(
         children: [
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: kprimaryColor,
               padding: EdgeInsets.symmetric(
-                horizontal: ((MediaQuery.sizeOf(context).width - 318) / 2).clamp(12.0, 100.0),
+                horizontal: ((MediaQuery.sizeOf(context).width - 318) / 2)
+                    .clamp(12.0, 100.0),
                 vertical: 13,
               ),
               foregroundColor: Colors.white,
@@ -485,7 +495,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             ),
             onPressed: () async {
               await provider.toggleFavorite(widget.documentSnapshot);
-              if (mounted && provider.error != null) showMessage(context, provider.error!);
+              if (mounted && provider.error != null)
+                showMessage(context, provider.error!);
             },
             icon: Icon(
               provider.isExist(widget.documentSnapshot)

@@ -313,3 +313,138 @@ class LoadPanel<T> extends StatelessWidget {
     },
   );
 }
+
+Future<bool?> showCustomDialog({
+  required BuildContext context,
+  required String title,
+  required Widget content,
+  IconData icon = Icons.help_outline_rounded,
+  Color iconColor = kprimaryColor,
+  String cancelText = 'Cancel',
+  String confirmText = 'Confirm',
+  Color? confirmColor,
+}) {
+  return showDialog<bool>(
+    context: context,
+    barrierDismissible: true,
+    builder: (dialogContext) => Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      elevation: 8,
+      backgroundColor: Colors.transparent,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(top: 30),
+            padding: const EdgeInsets.fromLTRB(21, 54, 21, 21),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                content,
+                const SizedBox(height: 22),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.grey.shade600,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(cancelText),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: confirmColor ?? iconColor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(confirmText),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          CircleAvatar(
+            radius: 35,
+            backgroundColor: Colors.white,
+            child: Icon(icon, color: iconColor, size: 50),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+// Future<bool?> showCustomDialog({
+//   required BuildContext context,
+//   required String title,
+//   required Widget content,
+//   String cancelText = 'Cancel',
+//   String confirmText = 'Confirm',
+// }) {
+//   return showDialog<bool>(
+//     context: context,
+//     builder: (dialogContext) => AlertDialog(
+//       backgroundColor: kbackgroundColor,
+//       shape: RoundedRectangleBorder(
+//         borderRadius: BorderRadius.circular(16),
+//       ),
+//       title: Text(
+//         title,
+//         style: const TextStyle(
+//           fontSize: 20,
+//           fontWeight: FontWeight.bold,
+//         ),
+//       ),
+//       content: content,
+//       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+//       actions: [
+//         TextButton(
+//           onPressed: () => Navigator.pop(dialogContext, false),
+//           child: Text(
+//             cancelText,
+//             style: TextStyle(color: Colors.grey.shade600),
+//           ),
+//         ),
+//         ElevatedButton(
+//           onPressed: () => Navigator.pop(dialogContext, true),
+//           style: ElevatedButton.styleFrom(
+//             backgroundColor: kprimaryColor,
+//             foregroundColor: Colors.white,
+//             shape: RoundedRectangleBorder(
+//               borderRadius: BorderRadius.circular(10),
+//             ),
+//           ),
+//           child: Text(confirmText),
+//         ),
+//       ],
+//     ),
+//   );
+// }
