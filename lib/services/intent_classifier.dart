@@ -112,6 +112,9 @@ class IntentClassifier {
     return exps.map((value) => value / total).toList();
   }
 
+  /// Whether [word] appeared as a whole word in the training data.
+  bool knows(String word) => _index.containsKey('w:$word');
+
   IntentPrediction predict(String text) {
     final values = probabilities(text);
     var best = 0;

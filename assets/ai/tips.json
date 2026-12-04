@@ -1,0 +1,109 @@
+{
+  "items": [
+    {
+      "topic": "Merebus telur",
+      "words": ["rebus telur", "merebus telur", "telur rebus", "setengah matang", "boil egg", "boiled egg"],
+      "text": "Masukkan telur ke air yang sudah mendidih. Rebus 6-7 menit untuk setengah matang atau 10-12 menit untuk matang sempurna, lalu rendam di air dingin supaya mudah dikupas."
+    },
+    {
+      "topic": "Tempe renyah",
+      "words": ["tempe renyah", "tempe garing", "tempe crispy", "tempe kriuk", "tempe goreng renyah"],
+      "text": "Iris tempe tipis, rendam sebentar di air garam dan bawang putih, lalu goreng di minyak yang sudah panas dan cukup banyak sampai kecokelatan. Tiriskan di saringan dan jangan ditumpuk selagi panas."
+    },
+    {
+      "topic": "Menyimpan sayur",
+      "words": ["simpan sayur", "menyimpan sayur", "sayur awet", "sayur tahan lama", "sayur layu", "bayam layu", "sayuran awet"],
+      "text": "Simpan sayur dalam keadaan kering, bungkus dengan tisu atau kertas, lalu masukkan ke wadah tertutup di kulkas. Cuci sayur sesaat sebelum dimasak, bukan sebelum disimpan."
+    },
+    {
+      "topic": "Menyimpan tahu",
+      "words": ["simpan tahu", "menyimpan tahu", "tahu awet", "tahu tahan lama"],
+      "text": "Rendam tahu di wadah berisi air matang, tutup, simpan di kulkas, dan ganti airnya setiap hari. Tahu biasanya tahan 2-3 hari."
+    },
+    {
+      "topic": "Menggoreng ikan",
+      "words": ["ikan lengket", "goreng ikan", "menggoreng ikan", "ikan tidak lengket"],
+      "text": "Keringkan ikan dengan tisu, panaskan wajan dan minyak sampai benar-benar panas, dan jangan membalik ikan sebelum sisi bawahnya kering dan mudah lepas."
+    },
+    {
+      "topic": "Bau amis ikan",
+      "words": ["amis", "bau ikan", "bau amis"],
+      "text": "Lumuri ikan dengan air jeruk nipis dan sedikit garam, diamkan 10-15 menit, lalu bilas sebelum dimasak."
+    },
+    {
+      "topic": "Daging empuk",
+      "words": ["daging empuk", "daging alot", "biar empuk", "supaya empuk", "agar empuk"],
+      "text": "Potong daging melawan arah seratnya, lalu masak dengan api kecil lebih lama. Merebus daging sapi bisa memakan 1-2 jam sampai empuk, dan panci presto mempercepatnya."
+    },
+    {
+      "topic": "Nasi goreng tidak lembek",
+      "words": ["nasi goreng lembek", "nasi goreng basah", "nasi goreng tidak lembek", "nasi goreng pera"],
+      "text": "Pakai nasi dingin atau nasi sisa yang sudah agak kering, masak dengan api besar, dan tuang kecap sedikit demi sedikit."
+    },
+    {
+      "topic": "Takaran air nasi",
+      "words": ["nasi lembek", "nasi terlalu lembek", "takaran air nasi", "air nasi", "rice cooker"],
+      "text": "Nasi lembek biasanya karena airnya terlalu banyak. Untuk beras putih biasa, mulai dari 1 bagian beras dan 1-1,25 bagian air, lalu sesuaikan dengan jenis berasnya."
+    },
+    {
+      "topic": "Minyak sudah panas",
+      "words": ["minyak panas", "minyak sudah panas", "suhu minyak", "minyak cukup panas"],
+      "text": "Celupkan ujung sendok kayu ke minyak. Kalau muncul gelembung kecil di sekitarnya, minyak sudah cukup panas untuk menggoreng."
+    },
+    {
+      "topic": "Gorengan berminyak",
+      "words": ["gorengan berminyak", "menyerap minyak", "terlalu berminyak", "banyak minyak"],
+      "text": "Gorengan menyerap banyak minyak kalau minyaknya belum cukup panas. Panaskan minyak dulu, jangan masukkan terlalu banyak sekaligus, lalu tiriskan di saringan atau tisu."
+    },
+    {
+      "topic": "Bawang putih gosong",
+      "words": ["bawang putih gosong", "bawang gosong", "bawang putih cepat gosong"],
+      "text": "Bawang putih cepat gosong. Tumis dengan api sedang, masukkan setelah bawang merah mulai layu, dan aduk terus."
+    },
+    {
+      "topic": "Memotong bawang",
+      "words": ["bawang perih", "mata perih", "potong bawang", "memotong bawang", "motong bawang"],
+      "text": "Dinginkan bawang di kulkas sebentar sebelum dipotong dan pakai pisau yang tajam supaya mata tidak terlalu perih."
+    },
+    {
+      "topic": "Warna sayur hijau",
+      "words": ["kangkung hitam", "sayur hijau", "warna hijau", "bayam hijau", "sayur tetap hijau"],
+      "text": "Masak sayur hijau sebentar dengan api besar, lalu segera angkat. Terlalu lama dimasak membuat warnanya kusam."
+    },
+    {
+      "topic": "Mencairkan bahan beku",
+      "words": ["mencairkan", "ayam beku", "daging beku", "ikan beku", "thaw"],
+      "text": "Cairkan di bagian bawah kulkas semalaman, atau rendam dalam plastik tertutup di air dingin. Jangan biarkan terlalu lama di suhu ruang, dan jangan memakai air panas."
+    },
+    {
+      "topic": "Santan pecah",
+      "words": ["santan pecah", "santan tidak pecah", "santan menggumpal"],
+      "text": "Masak santan dengan api kecil dan aduk terus sampai mendidih supaya tidak pecah."
+    },
+    {
+      "topic": "Telur masih segar",
+      "words": ["telur segar", "telur busuk", "telur masih bagus", "telur masih segar"],
+      "text": "Masukkan telur ke dalam air. Telur segar tenggelam dan berbaring, sedangkan telur yang sudah lama akan berdiri atau mengapung."
+    },
+    {
+      "topic": "Adonan menggumpal",
+      "words": ["menggumpal", "adonan tepung", "adonan bergerindil"],
+      "text": "Saring tepung terlebih dahulu, lalu tuang cairan sedikit demi sedikit sambil terus diaduk."
+    },
+    {
+      "topic": "Merebus mie",
+      "words": ["mie lengket", "rebus mie", "merebus mie", "mi lengket"],
+      "text": "Rebus mie di air yang banyak dan sudah mendidih, aduk di awal, lalu tiriskan dan beri sedikit minyak supaya tidak saling menempel."
+    },
+    {
+      "topic": "Merebus jagung",
+      "words": ["rebus jagung", "merebus jagung", "jagung rebus"],
+      "text": "Masukkan jagung ke air yang sudah mendidih dan rebus sekitar 10-15 menit sampai bijinya empuk."
+    },
+    {
+      "topic": "Mencuci ayam",
+      "words": ["cuci ayam", "ayam dicuci", "mencuci ayam"],
+      "text": "Ayam mentah sebaiknya tidak dicuci di bawah air mengalir karena percikannya bisa menyebarkan bakteri. Kalau tetap dicuci, lakukan pelan lalu bersihkan wastafel. Yang terpenting, masak ayam sampai matang."
+    }
+  ]
+}

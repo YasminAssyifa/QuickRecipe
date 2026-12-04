@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:quick_recipe/services/chat_repository.dart';
@@ -30,6 +31,22 @@ class RecipeGuideRepository extends FirestoreChatRepository {
   List<DocumentSnapshot<Map<String, dynamic>>>? _catalog;
   DateTime? _catalogTime;
   final ChatMemory _memory = ChatMemory();
+  List<ChatExchange> _saved = const [];
+  bool _restored = false;
+
+  @override
+  Future<List<ChatExchange>> history() async => _saved = await super.history();
+
+  @override
+  Future<void> clear() async {
+    await super.clear();
+    _saved = const [];
+    _memory
+      ..shown = []
+      ..plan = []
+      ..search = null
+      ..searchPreference = MealPreference.none;
+  }
 
   @override
   Future<AiReply> reply(
@@ -49,9 +66,16 @@ class RecipeGuideRepository extends FirestoreChatRepository {
         'QuickRecipe AI is not available right now. Try again later.',
       );
     }
+    final recipes = await _recipes();
+    // After the app is opened again, the memory starts empty; it is rebuilt
+    // once from the saved chat so follow-up questions keep working.
+    if (!_restored) {
+      _restored = true;
+      guide.restore(_memory, _saved, recipes);
+    }
     final reply = await guide.answer(
       question.text,
-      recipes: await _recipes(),
+      recipes: recipes,
       fridge: _fridge,
       preference: preference,
       memory: _memory,
@@ -95,6 +119,27 @@ class ChatMemory {
   List<List<String>> plan = [];
   String? search;
   MealPreference searchPreference = MealPreference.none;
+}
+
+/// A short cooking tip, found by the phrases in [words].
+class CookingTip {
+  const CookingTip({
+    required this.topic,
+    required this.words,
+    required this.text,
+  });
+  final String topic, text;
+  final List<String> words;
+
+  static List<CookingTip> parse(String source) => [
+    for (final item
+        in (jsonDecode(source) as Map<String, dynamic>)['items'] as List)
+      CookingTip(
+        topic: item['topic'] as String,
+        words: List<String>.from(item['words'] as List),
+        text: item['text'] as String,
+      ),
+  ];
 }
 
 class SubstituteOption {
@@ -142,7 +187,7 @@ class SubstituteEntry {
 /// Ingredient keys of the fridge items in stock.
 Set<String> _stockKeys(List<FridgeItem> fridge) => {
   for (final item in fridge)
-    if (item.inStock) ingredientKey(item.name),
+    if (item.inStock) ...fridgeKeys(item.name),
 };
 
 /// How an ingredient is named in answers: in Indonesian when the catalog
@@ -161,6 +206,111 @@ bool _isStaple(String ingredient) =>
     pantryStaples.contains(ingredientKey(ingredient));
 
 /// A recipe from the fridge with the substitutes that cover missing items.
+SubstituteEntry? _entryIn(
+  List<SubstituteEntry> substitutes,
+  String ingredient,
+) {
+  final key = ingredientKey(ingredient);
+  for (final entry in substitutes) {
+    if (entry.names.any((name) => ingredientKey(name) == key)) return entry;
+  }
+  return null;
+}
+
+bool _canUse(SubstituteOption option, Set<String> stock) =>
+    option.uses.isNotEmpty &&
+    option.uses.every(
+      (use) => _isStaple(use) || stock.contains(ingredientKey(use)),
+    );
+
+/// A substitute for [ingredient] that the user can make from the fridge.
+SubstituteOption? _swapIn(
+  List<SubstituteEntry> substitutes,
+  String ingredient,
+  Set<String> stock,
+) {
+  for (final option in _entryIn(substitutes, ingredient)?.options ?? const []) {
+    if (_canUse(option, stock)) return option;
+  }
+  return null;
+}
+
+/// Recipes that use something from the fridge, best first: those that can
+/// be cooked now, counting substitutes from the fridge, then by how much of
+/// the recipe is already there.
+List<_FridgeMatch> _rankFridge(
+  List<_Recipe> recipes,
+  List<FridgeItem> fridge,
+  List<SubstituteEntry> substitutes,
+) {
+  final stock = _stockKeys(fridge);
+  final ranked = <_FridgeMatch>[];
+  for (final recipe in recipes) {
+    final match = IngredientMatch(recipe.ingredients, fridge);
+    if (match.present.isEmpty) continue;
+    // The ingredients in a recipe's name are what makes the dish, so they
+    // are never swapped for something else.
+    ranked.add(
+      _FridgeMatch(recipe, match, {
+        for (final name in match.missing)
+          if (!recipe.nameForms.contains(_form(name)))
+            name: ?_swapIn(substitutes, name, stock),
+      }),
+    );
+  }
+  return ranked..sort((a, b) {
+    if (a.ready != b.ready) return a.ready ? -1 : 1;
+    final byRatio = b.match.ratio.compareTo(a.match.ratio);
+    if (byRatio != 0) return byRatio;
+    final byUnsolved = a.unsolved.length.compareTo(b.unsolved.length);
+    return byUnsolved != 0
+        ? byUnsolved
+        : a.recipe.order.compareTo(b.recipe.order);
+  });
+}
+
+/// A recipe for the Find recipes screen, ranked the same way QuickRecipe AI
+/// suggests recipes from the fridge.
+class FridgeSuggestion {
+  const FridgeSuggestion({
+    required this.recipe,
+    required this.available,
+    required this.missing,
+    required this.swaps,
+  });
+  final DocumentSnapshot<Map<String, dynamic>> recipe;
+  final List<String> available;
+
+  /// Missing ingredients without a substitute in the fridge.
+  final List<String> missing;
+
+  /// Missing ingredients the fridge can replace, with what replaces them.
+  final Map<String, List<String>> swaps;
+}
+
+List<FridgeSuggestion> fridgeSuggestions(
+  List<DocumentSnapshot<Map<String, dynamic>>> recipes,
+  List<FridgeItem> fridge,
+  List<SubstituteEntry> substitutes,
+) {
+  final catalog = [
+    for (var i = 0; i < recipes.length; i++)
+      _Recipe(recipes[i])..order = i.toDouble(),
+  ];
+  return [
+    for (final entry in _rankFridge(catalog, fridge, substitutes))
+      FridgeSuggestion(
+        recipe: entry.recipe.doc,
+        available: entry.match.present,
+        missing: entry.unsolved,
+        swaps: {
+          for (final swap in entry.swaps.entries)
+            _display(swap.key): swap.value.uses,
+        },
+      ),
+  ];
+}
+
 class _FridgeMatch {
   _FridgeMatch(this.recipe, this.match, this.swaps)
     : unsolved = [
@@ -184,20 +334,106 @@ class RecipeGuide {
   RecipeGuide({
     required this.classifier,
     required this.substitutes,
+    this.tips = const [],
     math.Random? random,
   }) : _random = random ?? math.Random();
   final IntentClassifier classifier;
   final List<SubstituteEntry> substitutes;
+  final List<CookingTip> tips;
   final math.Random _random;
 
+  /// The intent model is parsed in a background isolate so opening the
+  /// chat does not freeze the screen.
   static Future<RecipeGuide> load() async => RecipeGuide(
-    classifier: IntentClassifier.parse(
+    classifier: await compute(
+      IntentClassifier.parse,
       await rootBundle.loadString('assets/ai/intent_model.json'),
     ),
     substitutes: SubstituteEntry.parse(
       await rootBundle.loadString('assets/ai/substitutes.json'),
     ),
+    tips: CookingTip.parse(await rootBundle.loadString('assets/ai/tips.json')),
   );
+
+  /// Rebuilds what the chat remembers from saved questions and answers, so
+  /// "yang lain dong" or "hari 3" still work after the app is opened again.
+  /// Newer exchanges win.
+  void restore(
+    ChatMemory memory,
+    List<ChatExchange> history,
+    List<DocumentSnapshot<Map<String, dynamic>>> recipes,
+  ) {
+    final catalog = recipes.map(_Recipe.new).toList();
+    for (final exchange in history.reversed) {
+      final text = _Text(classifier.normalize(exchange.question));
+      final followUp = text.tokens.length <= 4 && text.hasAny(_moreWords);
+      if (memory.search == null && !followUp) {
+        final intent = classifier.predict(exchange.question).intent;
+        if (intent == 'cari_resep' || intent == 'pakai_kulkas') {
+          memory.search = exchange.question;
+        }
+      }
+      if (memory.plan.isEmpty && exchange.answer.startsWith('Menu ')) {
+        memory.plan = _planIn(exchange.answer, catalog);
+      }
+      if (memory.shown.isEmpty) {
+        memory.shown = [
+          for (final recipe in _recipesIn(exchange.answer, catalog))
+            recipe.doc.id,
+        ];
+      }
+    }
+  }
+
+  /// Recipes named in an answer, in the order they appear. Longer names are
+  /// found first, so "Nasi Goreng Telur" is not also read as a shorter name.
+  List<_Recipe> _recipesIn(String answer, List<_Recipe> catalog) {
+    final lower = answer.toLowerCase();
+    final found = <(int, _Recipe)>[];
+    final taken = <(int, int)>[];
+    final byLength = [...catalog]
+      ..sort((a, b) => b.name.length.compareTo(a.name.length));
+    for (final recipe in byLength) {
+      final name = recipe.name.toLowerCase();
+      if (name.isEmpty) continue;
+      for (
+        var at = lower.indexOf(name);
+        at >= 0;
+        at = lower.indexOf(name, at + 1)
+      ) {
+        final end = at + name.length;
+        if (taken.any((span) => at < span.$2 && end > span.$1)) continue;
+        taken.add((at, end));
+        found.add((at, recipe));
+        break;
+      }
+    }
+    found.sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final entry in found) entry.$2];
+  }
+
+  /// The recipe ids per day of a meal plan answer.
+  List<List<String>> _planIn(String answer, List<_Recipe> catalog) {
+    final byName = {
+      for (final recipe in catalog) recipe.name.toLowerCase(): recipe,
+    };
+    final days = <List<String>>[];
+    for (final line in answer.split('\n')) {
+      if (RegExp(r'^Hari \d+$').hasMatch(line.trim())) {
+        days.add([]);
+      } else if (days.isNotEmpty &&
+          line.startsWith('   ') &&
+          line.contains(': ')) {
+        final name = line.split(': ')[1].split(' (').first.trim();
+        final recipe = byName[name.toLowerCase()];
+        if (recipe != null) days.last.add(recipe.doc.id);
+      }
+    }
+    return [
+      for (final day in days)
+        if (day.isNotEmpty) day,
+    ];
+  }
 
   Future<AiReply> answer(
     String question, {
@@ -215,7 +451,7 @@ class RecipeGuide {
     }
     var asked = question;
     var filter = preference;
-    var text = _Text(classifier.normalize(asked, keepNumbers: true));
+    var text = _read(asked, catalog);
     var request = _Request.read(text, catalog, filter);
     // "yang lain dong" repeats the last recipe search. Recipes shown last
     // are ranked after the others, so the answer brings new ones.
@@ -226,7 +462,7 @@ class RecipeGuide {
         !request.hasCriteria) {
       asked = previous;
       filter = memory.searchPreference;
-      text = _Text(classifier.normalize(asked, keepNumbers: true));
+      text = _read(asked, catalog);
       request = _Request.read(text, catalog, filter);
     }
     final prediction = classifier.predict(asked);
@@ -239,6 +475,7 @@ class RecipeGuide {
       }
       intent = 'cari_resep';
     }
+    intent = _route(intent, text, catalog);
 
     List<FridgeItem>? items;
     Future<List<FridgeItem>> stock() async => items ??= await fridge();
@@ -260,13 +497,21 @@ class RecipeGuide {
       case 'cari_resep':
         reply = _find(request, text, catalog, await stockIfAvailable());
       case 'info_resep':
-        reply = _info(text, catalog);
+        reply = _info(text, request, catalog);
       case 'substitusi_bahan':
         reply = _substitute(text, catalog, await stockIfAvailable());
       case 'daftar_belanja':
-        reply = _shopping(text, catalog, await stockIfAvailable(), memory);
+        reply = _shopping(
+          text,
+          request,
+          catalog,
+          await stockIfAvailable(),
+          memory,
+        );
       case 'rencana_menu':
         reply = _plan(text, request, catalog, await stockIfAvailable());
+      case 'tips_masak':
+        reply = _tips(text, request, catalog);
       case 'bantuan':
         reply = AiReply(text.hasAny(_thanks) ? _welcome : _help);
       default:
@@ -288,6 +533,54 @@ class RecipeGuide {
             recipes: reply.recipes,
             plan: reply.plan,
           );
+  }
+
+  /// The question as tokens, with small typos in ingredient and recipe
+  /// words fixed, such as "ayamm" or "tempee". Words the intent model saw
+  /// in training are kept, so a real word like "tahun" stays "tahun".
+  _Text _read(String question, List<_Recipe> catalog) {
+    final targets = _entityWords(catalog);
+    return _Text([
+      for (final word in classifier.normalize(question, keepNumbers: true))
+        if (_Text._withoutNya(word) case final token)
+          token.length < 4 ||
+                  targets.contains(token) ||
+                  _generalWords.contains(token) ||
+                  classifier.knows(token) ||
+                  int.tryParse(token) != null
+              ? token
+              : _closest(token, targets) ?? token,
+    ]);
+  }
+
+  /// Corrects intents that the wording makes clear: a question about one
+  /// named dish is about that recipe, a menu without days is a search, and
+  /// "apa bedanya" or a tip word without a dish asks for cooking knowledge.
+  String _route(String intent, _Text text, List<_Recipe> catalog) {
+    final aboutDish =
+        text.namedRecipes(catalog).isNotEmpty ||
+        text.dishNamedRecipes(catalog).isNotEmpty;
+    if ((intent == 'cari_resep' || intent == 'daftar_belanja') &&
+        aboutDish &&
+        !text.hasAny(_buyWords) &&
+        text.hasAny(_detailWords)) {
+      return 'info_resep';
+    }
+    if (intent == 'rencana_menu' && !text.hasAny(_planWords)) {
+      return 'cari_resep';
+    }
+    if (const [
+          'cari_resep',
+          'info_resep',
+          'substitusi_bahan',
+        ].contains(intent) &&
+        text.hasAny(_differenceWords)) {
+      return 'tips_masak';
+    }
+    if (intent == 'info_resep' && !aboutDish && text.hasAny(_tipWords)) {
+      return 'tips_masak';
+    }
+    return intent;
   }
 
   AiReply _find(
@@ -338,9 +631,13 @@ class RecipeGuide {
       );
     }
     final all = fitting.where((r) => r.hasAll(request.ingredients)).toList();
+    final missingDish = text.missingDish(catalog);
     if (all.isNotEmpty) {
       return _list(
-        'Ini resep untuk ${request.describe()}:',
+        missingDish == null
+            ? 'Ini resep untuk ${request.describe()}:'
+            : 'Belum ada resep ${_capitalizeWords(missingDish)} di katalog. '
+                  'Ini resep lain untuk ${request.describe()}:',
         _rank(all, request).take(maxSuggestions).toList(),
         request,
         stock,
@@ -377,8 +674,9 @@ class RecipeGuide {
       intro,
       for (final recipe in recipes)
         '• ${recipe.summary(request)}${_reason(recipe, recipes, request, stock)}',
-      if (request.notes.isNotEmpty) '',
+      if (request.notes.isNotEmpty || request.servings != null) '',
       ...request.notes,
+      if (request.servings != null) _servingsNote,
     ];
     return AiReply(
       lines.join('\n'),
@@ -434,27 +732,8 @@ class RecipeGuide {
     return reason.isEmpty ? '' : ': $reason';
   }
 
-  SubstituteEntry? _entryFor(String ingredient) {
-    final key = ingredientKey(ingredient);
-    for (final entry in substitutes) {
-      if (entry.names.any((name) => ingredientKey(name) == key)) return entry;
-    }
-    return null;
-  }
-
-  bool _canUse(SubstituteOption option, Set<String> stock) =>
-      option.uses.isNotEmpty &&
-      option.uses.every(
-        (use) => _isStaple(use) || stock.contains(ingredientKey(use)),
-      );
-
-  /// A substitute for [ingredient] that the user can make from the fridge.
-  SubstituteOption? _swapFor(String ingredient, Set<String> stock) {
-    for (final option in _entryFor(ingredient)?.options ?? const []) {
-      if (_canUse(option, stock)) return option;
-    }
-    return null;
-  }
+  SubstituteOption? _swapFor(String ingredient, Set<String> stock) =>
+      _swapIn(substitutes, ingredient, stock);
 
   String _swapLine(String missing, SubstituteOption option) =>
       '   Kurang ${_display(missing)}, tapi kamu punya '
@@ -471,33 +750,15 @@ class RecipeGuide {
         'Fridge dulu, lalu tanya lagi.',
       );
     }
-    final stock = _stockKeys(fridge);
-    final ranked = <_FridgeMatch>[];
-    for (final recipe in catalog) {
-      if (!request.fits(recipe) || !recipe.hasAll(request.ingredients)) {
-        continue;
-      }
-      final match = IngredientMatch(recipe.ingredients, fridge);
-      if (match.present.isEmpty) continue;
-      // The ingredients in a recipe's name are what makes the dish, so they
-      // are never swapped for something else.
-      ranked.add(
-        _FridgeMatch(recipe, match, {
-          for (final name in match.missing)
-            if (!recipe.nameForms.contains(_form(name)))
-              name: ?_swapFor(name, stock),
-        }),
-      );
-    }
-    ranked.sort((a, b) {
-      if (a.ready != b.ready) return a.ready ? -1 : 1;
-      final byRatio = b.match.ratio.compareTo(a.match.ratio);
-      if (byRatio != 0) return byRatio;
-      final byUnsolved = a.unsolved.length.compareTo(b.unsolved.length);
-      return byUnsolved != 0
-          ? byUnsolved
-          : a.recipe.order.compareTo(b.recipe.order);
-    });
+    final ranked = _rankFridge(
+      [
+        for (final recipe in catalog)
+          if (request.fits(recipe) && recipe.hasAll(request.ingredients))
+            recipe,
+      ],
+      fridge,
+      substitutes,
+    );
     final filters = request.describe();
     final suffix = filters.isEmpty ? '' : ' ($filters)';
     if (ranked.isEmpty) {
@@ -555,9 +816,12 @@ class RecipeGuide {
     );
   }
 
-  AiReply _info(_Text text, List<_Recipe> catalog) {
+  AiReply _info(_Text text, _Request request, List<_Recipe> catalog) {
     var named = text.namedRecipes(catalog);
-    if (named.isEmpty) named = text.partlyNamedRecipes(catalog);
+    if (named.isEmpty) named = text.dishNamedRecipes(catalog);
+    if (named.isEmpty && text.hasUnknownWords(catalog)) {
+      return const AiReply(_notInCatalog);
+    }
     if (named.isEmpty) {
       return const AiReply(
         'Resep mana yang kamu maksud? Sebutkan namanya, misalnya '
@@ -577,6 +841,8 @@ class RecipeGuide {
     var time = text.hasAny(_timeWords);
     final steps = text.hasAny(_stepWords);
     var ingredients = text.hasAny(_ingredientWords);
+    final servings = request.servings;
+    if (servings != null) ingredients = true;
     if (!(calories || time || steps || ingredients)) {
       calories = time = ingredients = true;
     }
@@ -590,15 +856,72 @@ class RecipeGuide {
         recipe.minutes == null
             ? '• Waktu masak: belum ada datanya.'
             : '• Waktu masak: ${recipe.minutes} menit.',
-      if (ingredients) '• Bahan: ${recipe.ingredientList}.',
+      if (ingredients)
+        servings != null && servings > 1
+            ? '• Bahan untuk $servings porsi: '
+                  '${recipe.ingredientList(servings)}.'
+            : '• Bahan per porsi: ${recipe.ingredientList(1)}.',
       if (steps) ...[
         'Langkah:',
         for (var i = 0; i < recipe.steps.length; i++)
           '${i + 1}. ${recipe.steps[i]}',
         if (recipe.steps.isEmpty) 'Belum ada langkah untuk resep ini.',
       ],
+      if (servings != null) ...['', _servingsNote],
     ];
     return AiReply(lines.join('\n'), recipes: [RecipeSuggestion(recipe.doc)]);
+  }
+
+  /// A cooking tip from the tips list, or an honest answer when there is no
+  /// tip for the question. Both point to recipes with the dish or
+  /// ingredient the question is about.
+  AiReply _tips(_Text text, _Request request, List<_Recipe> catalog) {
+    CookingTip? tip;
+    var tipLength = 0;
+    for (final entry in tips) {
+      for (final words in entry.words) {
+        final phrase = classifier.normalize(words).join(' ');
+        if (phrase.length > tipLength && text.has(phrase)) {
+          tip = entry;
+          tipLength = phrase.length;
+        }
+      }
+    }
+    var related = text.namedRecipes(catalog);
+    if (related.isEmpty) related = text.dishNamedRecipes(catalog);
+    if (related.isEmpty) {
+      related = _rank([
+        for (final recipe in catalog)
+          if (request.ingredients.any(
+            (key) =>
+                recipe.nameForms.contains(key) ||
+                recipe.nameForms.contains(_form(key.split(' ').first)),
+          ))
+            recipe,
+      ], request);
+    }
+    final shown = related.take(maxSuggestions).toList();
+    final topics = [
+      for (final entry in tips.take(6)) entry.topic.toLowerCase(),
+    ];
+    return AiReply(
+      [
+        if (tip != null) ...['${tip.topic}:', tip.text, ''],
+        if (tip == null && topics.isNotEmpty)
+          'Aku belum punya tips untuk itu. Tips yang ada antara lain: '
+              '${_join(topics)}.',
+        if (tip == null && topics.isEmpty)
+          'Aku belum bisa menjawab tips memasak umum, seperti cara merebus, '
+              'menggoreng, atau menyimpan bahan.',
+        if (shown.isNotEmpty)
+          'Langkah memasak ${_join([for (final r in shown) r.name])} '
+              'bisa kamu lihat di halaman resepnya.',
+        if (tip == null)
+          'Yang bisa aku bantu: mencari resep, info resep, bahan pengganti, '
+              'daftar belanja, dan rencana menu.',
+      ].join('\n').trim(),
+      recipes: [for (final r in shown) RecipeSuggestion(r.doc)],
+    );
   }
 
   AiReply _substitute(_Text text, List<_Recipe> catalog, Set<String>? stock) {
@@ -652,6 +975,7 @@ class RecipeGuide {
     List<_Recipe> recipes,
     Set<String>? stock, {
     bool withSwaps = true,
+    int servings = 1,
   }) {
     final rows = <String, ({String name, List<num> grams})>{};
     final have = <String>{};
@@ -666,7 +990,7 @@ class RecipeGuide {
         }
         final row = rows.putIfAbsent(key, () => (name: name, grams: <num>[]));
         final amount = i < recipe.amounts.length ? recipe.amounts[i] : null;
-        if (amount != null) row.grams.add(amount);
+        if (amount != null) row.grams.add(amount * servings);
       }
     }
     String grams(num value) => '${amountText(value.toDouble())} g';
@@ -696,6 +1020,8 @@ class RecipeGuide {
   ) {
     final named = text.mentionedRecipes(catalog);
     if (named.isNotEmpty) return named;
+    final dishes = text.dishNamedRecipes(catalog);
+    if (dishes.isNotEmpty && dishes.length <= maxSuggestions) return dishes;
     final byId = {for (final recipe in catalog) recipe.doc.id: recipe};
     List<_Recipe> pick(Iterable<String> ids) => [
       for (final id in ids) ?byId[id],
@@ -718,16 +1044,22 @@ class RecipeGuide {
         text.hasAny(['menu', 'rencana', 'plan', 'seminggu', 'meal plan'])) {
       return pick(memory.plan.expand((ids) => ids));
     }
-    return pick(memory.shown);
+    // A question that names a dish outside the catalog is not about the
+    // recipes shown before.
+    return text.hasUnknownWords(catalog) ? [] : pick(memory.shown);
   }
 
   AiReply _shopping(
     _Text text,
+    _Request request,
     List<_Recipe> catalog,
     Set<String>? stock,
     ChatMemory memory,
   ) {
     final targets = _shoppingTargets(text, catalog, memory);
+    if (targets.isEmpty && text.hasUnknownWords(catalog)) {
+      return const AiReply(_notInCatalog);
+    }
     if (targets.isEmpty) {
       return const AiReply(
         'Resep mana yang mau dibelanjakan? Sebutkan namanya, misalnya '
@@ -735,7 +1067,8 @@ class RecipeGuide {
       );
     }
     final names = _join([for (final recipe in targets) recipe.name]);
-    final list = _toBuy(targets, stock);
+    final servings = request.servings ?? 1;
+    final list = _toBuy(targets, stock, servings: servings);
     final lines = [
       if (list.lines.isEmpty)
         'Semua bahan utama untuk $names sudah ada di kulkasmu. Selamat memasak!'
@@ -750,8 +1083,8 @@ class RecipeGuide {
       '',
       if (stock == null)
         'Isi kulkas tidak bisa dimuat, jadi semua bahan dicantumkan.',
-      'Takaran untuk 1 porsi per resep. Aku hanya mencocokkan jenis bahan, '
-          'jadi cek juga jumlah stokmu.',
+      'Takaran untuk $servings porsi per resep. Aku hanya mencocokkan jenis '
+          'bahan, jadi cek juga jumlah stokmu.',
     ];
     return AiReply(
       lines.join('\n'),
@@ -997,6 +1330,9 @@ const _generalWords = {
   'dulu',
   'punya',
   'bahan',
+  'orang',
+  'porsi',
+  'sahur',
   'harus',
   'sebaiknya',
   'kalau',
@@ -1116,6 +1452,9 @@ const _slotNames = {
   'dessert': 'Pencuci mulut',
 };
 
+String _capitalizeWords(String text) =>
+    text.split(' ').map(_capitalize).join(' ');
+
 String _join(List<String> items) => items.length < 2
     ? items.join()
     : '${items.sublist(0, items.length - 1).join(', ')} dan ${items.last}';
@@ -1138,9 +1477,116 @@ const _help =
     '• Bahan pengganti. Contoh: "santan bisa diganti apa?"\n'
     '• Daftar belanja. Contoh: "mau masak tempe orek, belanja apa aja?"\n'
     '• Rencana menu beberapa hari. Contoh: "buatin menu 3 hari dari isi kulkas"\n'
+    '• Tips dasar memasak. Contoh: "berapa lama merebus telur?"\n'
     'Kamu juga bisa minta resep vegetarian, tidak pedas, hemat, untuk bekal, '
     'ramah anak, atau tanpa bahan tertentu, misalnya "resep tanpa telur".\n'
     'Menu Meal preference di bawah bisa dipakai sebagai filter yang terus aktif.';
+
+const _notInCatalog =
+    'Resep itu belum ada di katalog QuickRecipe. Coba tanya resep lain, '
+    'misalnya "bahan rendang apa aja?".';
+const _servingsNote =
+    'Takaran resep ditulis untuk 1 porsi. Atur jumlah porsi di halaman '
+    'resep, takaran bahannya ikut menyesuaikan.';
+
+/// Words that ask about one recipe: its calories, time, ingredients or steps.
+const _detailWords = [
+  ..._calorieWords,
+  'berapa lama',
+  'berapa menit',
+  'bahan',
+  'bumbu',
+  'komposisi',
+  'takaran',
+  'cara',
+  'langkah',
+  'urutan',
+  'porsi',
+  'ingredients',
+  'steps',
+  'how long',
+  'how to',
+];
+const _buyWords = [
+  'beli',
+  'dibeli',
+  'belanja',
+  'belanjaan',
+  'keranjang',
+  'pasar',
+  'buy',
+  'shopping',
+  'grocery',
+];
+
+/// Words that make a menu question a plan over days.
+const _planWords = [
+  ..._weekWords,
+  'hari',
+  'harian',
+  'minggu',
+  'pekan',
+  'jadwal',
+  'rencana',
+  'rotasi',
+  'senin',
+  'plan',
+  'meal prep',
+  'day',
+  'days',
+  'schedule',
+];
+
+/// Words of a cooking-tip question that is not about one dish.
+const _tipWords = [
+  'tips',
+  'trik',
+  'suhu',
+  'api',
+  'biar',
+  'supaya',
+  'agar',
+  'awet',
+  'empuk',
+  'renyah',
+  'simpan',
+  'menyimpan',
+];
+const _differenceWords = [
+  'beda',
+  'bedanya',
+  'perbedaan',
+  'membedakan',
+  'difference',
+];
+
+/// Cooking methods and dish words that, next to an ingredient, name a
+/// dish, as in "ayam goreng".
+const _methodWords = {
+  'goreng',
+  'bakar',
+  'rebus',
+  'kukus',
+  'panggang',
+  'tumis',
+  'balado',
+  'geprek',
+  'penyet',
+  'crispy',
+  'rica',
+  'kari',
+  'kare',
+  'opor',
+  'semur',
+  'pepes',
+  'sup',
+  'sop',
+  'soto',
+  'kecap',
+  'saus',
+  'teriyaki',
+  'katsu',
+};
 
 const _thanks = ['makasih', 'terima kasih', 'thanks', 'thank you', 'thx'];
 const _calorieWords = [
@@ -1225,6 +1671,10 @@ const _categoryWords = {
   'snack': 'snack',
   'snacks': 'snack',
   'dessert': 'dessert',
+  'buka puasa': 'dessert',
+  'takjil': 'dessert',
+  'kue': 'dessert',
+  'cake': 'dessert',
   'pencuci mulut': 'dessert',
   'makanan penutup': 'dessert',
   'manis': 'dessert',
@@ -1464,6 +1914,16 @@ const _allergenIngredients = {
 };
 const _negations = ['tanpa', 'alergi', 'bebas', 'no', 'without', 'tidak pakai'];
 
+/// Words before an ingredient the user does not want, as in "tidak pakai
+/// minyak". Slang such as "ga pake" is normalised to "tidak pakai".
+const _ingredientNegations = [
+  ..._negations,
+  'tidak mau',
+  'tidak suka',
+  'kecuali',
+  'except',
+];
+
 /// Phrases where an ingredient word means something else ("tidak tahu" is
 /// "don't know", not tofu).
 const _notIngredients = ['tidak tahu', 'belum tahu', 'mau tahu', 'ingin tahu'];
@@ -1476,10 +1936,103 @@ String _ingredient(String name) {
 /// Comparable form of a word in a recipe name: Indonesian and English
 /// ingredient words share one form and simple English plurals are dropped.
 String _form(String word) {
-  final key = _ingredient(word);
+  final key = _ingredient(_nameAliases[word] ?? word);
   return key.length > 3 && key.endsWith('s') && !key.endsWith('ss')
       ? key.substring(0, key.length - 1)
       : key;
+}
+
+/// Spellings of the same word in recipe names.
+const _nameAliases = {'sop': 'sup', 'soup': 'sup'};
+
+/// Every ingredient phrase the guide can recognise: the fixed terms and
+/// the ingredient names in the catalog.
+List<String> _terms(List<_Recipe> catalog) =>
+    <String>{
+          ..._ingredientTerms,
+          for (final recipe in catalog)
+            for (final name in recipe.ingredients) _words(name).join(' '),
+        }
+        .where(
+          (term) =>
+              term.isNotEmpty &&
+              !_ignoredIngredients.contains(_ingredient(term)),
+        )
+        .toList()
+      ..sort((a, b) {
+        final byWords = b.split(' ').length.compareTo(a.split(' ').length);
+        return byWords != 0 ? byWords : b.length.compareTo(a.length);
+      });
+
+/// Forms of ingredient words, such as "ayam", "tempe" or "bawang". A recipe
+/// name is not matched on these words alone, so "punya ayam dan wortel"
+/// is an ingredient search, not a request for one dish.
+Set<String> _ingredientForms(List<_Recipe> catalog) => {
+  for (final term in _terms(catalog)) _form(term.split(' ').first),
+};
+
+/// Words worth fixing when misspelled: ingredients, recipe names and
+/// meal categories.
+Set<String> _entityWords(List<_Recipe> catalog) => {
+  for (final term in _terms(catalog)) ...term.split(' '),
+  for (final phrase in _categoryWords.keys) ...phrase.split(' '),
+  for (final recipe in catalog) ..._words(recipe.name),
+};
+
+/// The word in [words] one typo away from [word] (two for long words), or
+/// null when there is none or more than one.
+String? _closest(String word, Set<String> words) {
+  final limit = word.length >= 8 ? 2 : 1;
+  String? best;
+  var bestDistance = limit + 1;
+  var tied = false;
+  for (final candidate in words) {
+    if (candidate.length < 4 ||
+        candidate[0] != word[0] ||
+        (candidate.length - word.length).abs() > limit) {
+      continue;
+    }
+    final distance = _distance(word, candidate, limit);
+    if (distance < bestDistance) {
+      best = candidate;
+      bestDistance = distance;
+      tied = false;
+    } else if (best != null &&
+        distance == bestDistance &&
+        _form(candidate) != _form(best)) {
+      // Two spellings of one ingredient, such as tempe and tempeh, are
+      // not a tie.
+      tied = true;
+    }
+  }
+  return bestDistance <= limit && !tied ? best : null;
+}
+
+/// Edit distance where swapping two neighbouring letters counts as one
+/// edit. Stops early once every path is above [limit].
+int _distance(String a, String b, int limit) {
+  var before = <int>[];
+  var previous = List<int>.generate(b.length + 1, (i) => i);
+  for (var i = 1; i <= a.length; i++) {
+    final current = List<int>.filled(b.length + 1, 0)..[0] = i;
+    var smallest = i;
+    for (var j = 1; j <= b.length; j++) {
+      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+      var value = math.min(
+        math.min(previous[j] + 1, current[j - 1] + 1),
+        previous[j - 1] + cost,
+      );
+      if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) {
+        value = math.min(value, before[j - 2] + 1);
+      }
+      current[j] = value;
+      smallest = math.min(smallest, value);
+    }
+    if (smallest > limit) return limit + 1;
+    before = previous;
+    previous = current;
+  }
+  return previous[b.length];
 }
 
 List<String> _words(String text) => text
@@ -1547,10 +2100,11 @@ class _Recipe {
   String summary(_Request request) =>
       '$name (${[if (minutes != null) '$minutes menit', if (calories != null) '$calories kkal', if (request.maxIngredients != null) '${ingredients.length} bahan'].join(', ')})';
 
-  String get ingredientList => [
+  String ingredientList(int servings) => [
     for (var i = 0; i < ingredients.length; i++)
       i < amounts.length && amounts[i] != null
-          ? '${ingredients[i]} (${amountText(amounts[i]!.toDouble())} g)'
+          ? '${ingredients[i]} '
+                '(${amountText(amounts[i]!.toDouble() * servings)} g)'
           : ingredients[i],
   ].join(', ');
 }
@@ -1621,11 +2175,12 @@ class _Text {
   }
 
   /// Recipes with a distinctive word of their name in the question, as in
-  /// "resep rendang" for Rendang Daging. Common words are ignored.
+  /// "resep rendang" for Rendang Daging or "resep sup". Common words are
+  /// ignored.
   List<_Recipe> partlyNamedRecipes(List<_Recipe> catalog) {
     final words = {
       for (final token in tokens)
-        if (token.length >= 4 && !_commonWords.contains(token)) _form(token),
+        if (token.length >= 3 && !_commonWords.contains(token)) _form(token),
     };
     return [
       for (final recipe in catalog)
@@ -1633,17 +2188,59 @@ class _Text {
     ];
   }
 
+  /// Like [partlyNamedRecipes], but only through words that are not
+  /// ingredients, so "rendang" finds Rendang Daging and "ayam" finds
+  /// nothing.
+  List<_Recipe> dishNamedRecipes(List<_Recipe> catalog) {
+    final ingredients = _ingredientForms(catalog);
+    final words = {
+      for (final token in tokens)
+        if (token.length >= 3 && !_commonWords.contains(token)) _form(token),
+    }..removeAll(ingredients);
+    return [
+      for (final recipe in catalog)
+        if (recipe.nameForms.any(words.contains)) recipe,
+    ];
+  }
+
+  /// A dish such as "ayam goreng" that the question names but the catalog
+  /// does not have, or null.
+  String? missingDish(List<_Recipe> catalog) {
+    final ingredients = _ingredientForms(catalog);
+    for (var i = 0; i + 1 < tokens.length; i++) {
+      final (a, b) = (tokens[i], tokens[i + 1]);
+      final (food, method) = _methodWords.contains(b) ? (a, b) : (b, a);
+      if (!_methodWords.contains(method) ||
+          !ingredients.contains(_form(food))) {
+        continue;
+      }
+      final exists = catalog.any(
+        (recipe) =>
+            recipe.nameForms.contains(_form(food)) &&
+            recipe.nameForms.contains(_form(method)),
+      );
+      if (!exists) return '$a $b';
+    }
+    return null;
+  }
+
   /// Recipes whose name the question mentions, best match first. Only the
   /// recipes sharing the best score are returned.
   List<_Recipe> namedRecipes(List<_Recipe> catalog) {
     final words = tokens.map(_form).toSet();
+    final ingredients = _ingredientForms(catalog);
     final scored = <(_Recipe, double, int)>[];
     for (final recipe in catalog) {
       final size = recipe.nameForms.length;
       if (size == 0) continue;
-      final overlap = recipe.nameForms.where(words.contains).length;
+      final shared = recipe.nameForms.where(words.contains);
+      final overlap = shared.length;
       final score = overlap / size;
-      if (overlap == size || (overlap >= 2 && score >= 0.5)) {
+      // A partial match needs a word that is not an ingredient.
+      if (overlap == size ||
+          (overlap >= 2 &&
+              score >= 0.5 &&
+              shared.any((form) => !ingredients.contains(form)))) {
         scored.add((recipe, score, overlap));
       }
     }
@@ -1681,6 +2278,18 @@ class _Request {
             padded = padded.replaceAll(' $phrase ', ' | ');
           }
         }
+      }
+    }
+    final terms = _terms(catalog);
+    for (final negation in _ingredientNegations) {
+      for (final term in terms) {
+        final phrase = ' $negation $term ';
+        if (!padded.contains(phrase)) continue;
+        final key = _ingredient(term);
+        if (request.excludedIngredients.add(key)) {
+          request.excludedNames.add(_indonesianNames[key] ?? term);
+        }
+        padded = padded.replaceAll(phrase, ' | ');
       }
     }
     for (final phrase in _notSpicyWords) {
@@ -1759,6 +2368,13 @@ class _Request {
           r' bahan(?:nya)? (?:kurang dari|maksimal|maks|max|di bawah|paling banyak) (\d+) ',
         ).firstMatch(text.padded);
     if (count != null) request._limitIngredients(int.parse(count.group(1)!));
+    final servings = RegExp(
+      r' (\d+) (orang|porsi|people|persons|servings|serving|pax) ',
+    ).firstMatch(text.padded);
+    if (servings != null) {
+      final value = int.parse(servings.group(1)!);
+      if (value >= 1 && value <= 50) request.servings = value;
+    }
     if (text.hasAny(_fewWords)) request._limitIngredients(fewIngredients);
 
     switch (preference) {
@@ -1800,22 +2416,7 @@ class _Request {
     _Text text,
     List<_Recipe> catalog,
   ) {
-    final terms =
-        <String>{
-              ..._ingredientTerms,
-              for (final recipe in catalog)
-                for (final name in recipe.ingredients) _words(name).join(' '),
-            }
-            .where(
-              (term) =>
-                  term.isNotEmpty &&
-                  !_ignoredIngredients.contains(_ingredient(term)),
-            )
-            .toList()
-          ..sort((a, b) {
-            final byWords = b.split(' ').length.compareTo(a.split(' ').length);
-            return byWords != 0 ? byWords : b.length.compareTo(a.length);
-          });
+    final terms = _terms(catalog);
     var padded = text.padded;
     for (final phrase in _notIngredients) {
       padded = padded.replaceAll(' $phrase ', ' | ');
@@ -1830,10 +2431,14 @@ class _Request {
   }
 
   final Set<String> ingredients = {}, requiredTags = {}, excludedTags = {};
-  final Set<String> excludedAllergens = {};
+  final Set<String> excludedAllergens = {}, excludedIngredients = {};
   final List<String> ingredientNames = [], unknownIngredients = [], notes = [];
+  final List<String> excludedNames = [];
   String? category;
   int? maxMinutes, maxCalories, maxIngredients;
+
+  /// Number of servings asked for, as in "untuk 4 orang".
+  int? servings;
   bool fridge = false;
 
   void _limitMinutes(int value) =>
@@ -1852,6 +2457,7 @@ class _Request {
       requiredTags.isNotEmpty ||
       excludedTags.isNotEmpty ||
       excludedAllergens.isNotEmpty ||
+      excludedIngredients.isNotEmpty ||
       ingredients.isNotEmpty ||
       unknownIngredients.isNotEmpty;
 
@@ -1867,6 +2473,7 @@ class _Request {
           recipe.ingredients.length <= maxIngredients!) &&
       recipe.tags.containsAll(requiredTags) &&
       !recipe.tags.any(excludedTags.contains) &&
+      !recipe.keys.any(excludedIngredients.contains) &&
       (excludedAllergens.isEmpty || _safeFor(recipe));
 
   /// A recipe is only safe when the admin marked its allergens and neither
@@ -1887,8 +2494,8 @@ class _Request {
     if (maxCalories != null) 'maksimal $maxCalories kkal',
     for (final tag in requiredTags) _tagNames[tag]!,
     if (excludedTags.contains('pedas')) 'tidak pedas',
-    if (excludedAllergens.isNotEmpty)
-      'tanpa ${_join(excludedAllergens.toList())}',
+    if (excludedAllergens.isNotEmpty || excludedNames.isNotEmpty)
+      'tanpa ${_join([...excludedAllergens, ...excludedNames])}',
   ]);
 
   String nothingFound() {

@@ -15,6 +15,8 @@ RULES = [
                           'swap', 'alternative', 'replacement']),
     ('pakai_kulkas', ['kulkas', 'stok', 'persediaan', 'sisa', 'belanja', 'fridge', 'pantry',
                       'leftovers', 'already have', 'shopping']),
+    ('tips_masak', ['tips', 'biar', 'supaya', 'agar', 'bedanya', 'perbedaan', 'menyimpan', 'awet', 'empuk',
+                    'renyah', 'difference', 'keep']),
     ('info_resep', ['kalori', 'kalorinya', 'berapa lama', 'berapa menit', 'langkah', 'cara',
                     'bahannya', 'calories', 'how long', 'steps', 'ingredients for', 'how do i make']),
     ('bantuan', ['halo', 'hai', 'hi', 'hello', 'help', 'bantuan', 'terima kasih', 'makasih',
