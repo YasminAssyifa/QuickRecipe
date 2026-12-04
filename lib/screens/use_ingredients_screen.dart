@@ -6,7 +6,11 @@ import 'package:quick_recipe/services/kitchen_repository.dart';
 import 'package:quick_recipe/widgets/shared_widgets.dart';
 
 class UseIngredientsScreen extends StatefulWidget {
-  const UseIngredientsScreen({super.key});
+  const UseIngredientsScreen({super.key, this.recipeIngredients = const []});
+
+  /// Ingredients of a recipe just cooked. Fridge items that match them are
+  /// selected when the screen opens.
+  final List<String> recipeIngredients;
   @override
   State<UseIngredientsScreen> createState() => _UseIngredientsScreenState();
 }
@@ -26,7 +30,17 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
     super.initState();
     _repo = context.read<KitchenRepository?>()!;
     _operationId = _repo.newId('stockOperations');
-    _future = _repo.fridge();
+    final wanted = {
+      for (final name in widget.recipeIngredients) ingredientKey(name),
+    }..removeAll(pantryStaples);
+    _future = _repo.fridge().then((items) {
+      for (final item in items) {
+        if (item.inStock && fridgeKeys(item.name).any(wanted.contains)) {
+          _selected.add(item.id);
+        }
+      }
+      return items;
+    });
   }
 
   @override
@@ -157,8 +171,10 @@ class _UseIngredientsScreenState extends State<UseIngredientsScreen> {
                     padding: const EdgeInsets.all(20),
                     child: Column(
                       children: [
-                        const Text(
-                          'Select ingredients and enter how much you used. Units follow your stock.',
+                        Text(
+                          widget.recipeIngredients.isEmpty
+                              ? 'Select ingredients and enter how much you used. Units follow your stock.'
+                              : 'Ingredients from this recipe are already selected. Enter how much you used. Units follow your stock.',
                         ),
                         const SizedBox(height: 16),
                         for (final item in items)

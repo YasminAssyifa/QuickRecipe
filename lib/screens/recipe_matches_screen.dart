@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
+import 'package:quick_recipe/services/recipe_guide.dart';
 
 import 'package:quick_recipe/utils/constants.dart';
 import 'package:quick_recipe/screens/recipe_detail_screen.dart';
@@ -15,15 +17,25 @@ class RecipeMatchesScreen extends StatefulWidget {
 }
 
 class _RecipeMatchesScreenState extends State<RecipeMatchesScreen> {
-  late Future<List<DocumentSnapshot<Map<String, dynamic>>>> _future;
+  late Future<List<FridgeSuggestion>> _future;
   @override
   void initState() {
     super.initState();
-    _future = context.read<KitchenRepository?>()!.recipes();
+    _future = _load();
+  }
+
+  /// Ranked like QuickRecipe AI's answers from the fridge, so both show the
+  /// same recipes first.
+  Future<List<FridgeSuggestion>> _load() async {
+    final recipes = await context.read<KitchenRepository?>()!.recipes();
+    final substitutes = SubstituteEntry.parse(
+      await rootBundle.loadString('assets/ai/substitutes.json', cache: false),
+    );
+    return fridgeSuggestions(recipes, widget.fridge, substitutes);
   }
 
   void _reload() => setState(() {
-    _future = context.read<KitchenRepository?>()!.recipes();
+    _future = _load();
   });
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -31,28 +43,14 @@ class _RecipeMatchesScreenState extends State<RecipeMatchesScreen> {
     appBar: AppBar(
       backgroundColor: kbackgroundColor,
       title: const Text(
-          "Recipes from your fridge",
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+        "Recipes from your fridge",
+        style: TextStyle(fontWeight: FontWeight.bold),
+      ),
     ),
     body: LoadPanel(
       future: _future,
       retry: _reload,
-      builder: (recipes) {
-        final ranked =
-            recipes
-                .map(
-                  (doc) => (
-                    doc: doc,
-                    match: IngredientMatch(
-                      List<String>.from(doc.data()?['ingredientsName'] ?? []),
-                      widget.fridge,
-                    ),
-                  ),
-                )
-                .where((entry) => entry.match.present.isNotEmpty)
-                .toList()
-              ..sort((a, b) => b.match.ratio.compareTo(a.match.ratio));
+      builder: (ranked) {
         if (ranked.isEmpty) {
           return SingleChildScrollView(
             child: FeedbackPanel(
@@ -73,9 +71,10 @@ class _RecipeMatchesScreenState extends State<RecipeMatchesScreen> {
             const SizedBox(height: 16),
             ...ranked.map(
               (entry) => RecipeMatchCard(
-                recipe: entry.doc,
-                available: entry.match.present,
-                missing: entry.match.missing,
+                recipe: entry.recipe,
+                available: entry.available,
+                missing: entry.missing,
+                swaps: entry.swaps,
               ),
             ),
           ],
@@ -94,9 +93,13 @@ class RecipeMatchCard extends StatelessWidget {
     required this.recipe,
     this.available = const [],
     this.missing = const [],
+    this.swaps = const {},
   });
   final DocumentSnapshot<Map<String, dynamic>> recipe;
   final List<String> available, missing;
+
+  /// Missing ingredients the fridge can replace, with what replaces them.
+  final Map<String, List<String>> swaps;
 
   @override
   Widget build(BuildContext context) {
@@ -138,6 +141,11 @@ class RecipeMatchCard extends StatelessWidget {
                       ? 'All ingredient types available'
                       : 'Still needed: ${missing.join(', ')}',
                 ),
+                if (swaps.isNotEmpty)
+                  Text(
+                    'Swap from your fridge: ${[for (final swap in swaps.entries) '${swap.key} with ${swap.value.join(' and ')}'].join(', ')}',
+                    style: TextStyle(color: Colors.grey.shade600),
+                  ),
               ] else
                 Text(
                   '${data['time'] ?? '-'} Minutes • ${data['cal'] ?? '-'} Cal',

@@ -3,6 +3,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:quick_recipe/utils/constants.dart';
 import 'package:quick_recipe/widgets/my_icon_button.dart';
 import 'package:quick_recipe/widgets/shared_widgets.dart';
+import 'package:provider/provider.dart';
+import 'package:quick_recipe/services/kitchen_repository.dart';
+import 'package:quick_recipe/screens/use_ingredients_screen.dart';
 
 class StepScreen extends StatefulWidget {
   final DocumentSnapshot documentSnapshot;
@@ -14,6 +17,54 @@ class StepScreen extends StatefulWidget {
 }
 
 class _StepScreenState extends State<StepScreen> {
+  /// After the last step, offers to take the used ingredients out of the
+  /// fridge, then goes back to the recipe.
+  Future<void> _finish() async {
+    final kitchen = context.read<KitchenRepository?>();
+    final data = widget.documentSnapshot.data() as Map<String, dynamic>;
+    final ingredients = List<String>.from(data['ingredientsName'] ?? const []);
+    final update =
+        kitchen != null &&
+        ingredients.isNotEmpty &&
+        await showDialog<bool>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                title: const Text('Update your fridge?'),
+                content: const Text(
+                  'Cooking completed. Enjoy your meal! Mark the ingredients '
+                  'you used so your fridge stays up to date.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: const Text('Not now'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    child: const Text('Update'),
+                  ),
+                ],
+              ),
+            ) ==
+            true;
+    if (!mounted) return;
+    if (!update) {
+      showMessage(context, 'Cooking completed. Enjoy your meal!');
+      Navigator.pop(context);
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final saved = await Navigator.pushReplacement<bool, void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => UseIngredientsScreen(recipeIngredients: ingredients),
+      ),
+    );
+    if (saved == true) {
+      messenger.showSnackBar(messageSnackBar('Your fridge has been updated.'));
+    }
+  }
+
   int currentStep = 0;
 
   late List<dynamic> steps;
@@ -242,8 +293,7 @@ class _StepScreenState extends State<StepScreen> {
                           onPressed: () {
                             if (isLastStep) {
                               // ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cooking completed. Enjoy your meal!')));
-                              showMessage(context, 'Cooking completed. Enjoy your meal!');
-                              Navigator.pop(context);
+                              _finish();
                             } else {
                               setState(() {
                                 currentStep++;
