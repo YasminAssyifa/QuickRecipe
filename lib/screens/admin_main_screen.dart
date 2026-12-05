@@ -70,13 +70,17 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
           final recipe = await repo.recipe(insight.recipeIds.first);
           if (!mounted) return;
           if (recipe == null) {
-            showMessage(context, 'This recipe is no longer available.');
+            showMessage(
+              context,
+              'This recipe is no longer available.',
+              isError: true,
+            );
             _reload();
             return;
           }
           screen = AdminAddRecipeScreen(recipe: recipe);
         } catch (error) {
-          if (mounted) showMessage(context, messageFor(error));
+          if (mounted) showMessage(context, messageFor(error), isError: true);
           return;
         }
       case InsightKind.category:

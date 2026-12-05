@@ -186,6 +186,9 @@ class IngredientMatch {
 abstract class KitchenRepository {
   String newId(String module);
   Future<List<FridgeItem>> fridge();
+
+  /// The fridge, sent again whenever an item changes.
+  Stream<List<FridgeItem>> watchFridge();
   Future<List<RecipeCollection>> collections();
   Future<void> saveFridge(FridgeItem item, {required bool create});
   Future<void> saveCollection(RecipeCollection item, {required bool create});
@@ -203,14 +206,19 @@ class FirebaseKitchenRepository implements KitchenRepository {
   @override
   String newId(String module) => _ref(module).doc().id;
   @override
-  Future<List<FridgeItem>> fridge() async {
-    final snapshot = await _ref('fridge')
-        .get(const GetOptions(source: Source.server));
-    return snapshot.docs
-        .map((doc) => FridgeItem.fromMap(doc.id, doc.data()))
-        .toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-  }
+  Future<List<FridgeItem>> fridge() async => _fridgeItems(
+    await _ref('fridge').get(const GetOptions(source: Source.server)),
+  );
+
+  @override
+  Stream<List<FridgeItem>> watchFridge() =>
+      _ref('fridge').snapshots().map(_fridgeItems);
+
+  List<FridgeItem> _fridgeItems(QuerySnapshot<Map<String, dynamic>> snapshot) =>
+      snapshot.docs
+          .map((doc) => FridgeItem.fromMap(doc.id, doc.data()))
+          .toList()
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
   @override
   Future<List<RecipeCollection>> collections() async {

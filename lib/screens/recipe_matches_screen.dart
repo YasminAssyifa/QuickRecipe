@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -18,11 +20,30 @@ class RecipeMatchesScreen extends StatefulWidget {
 
 class _RecipeMatchesScreenState extends State<RecipeMatchesScreen> {
   late Future<List<FridgeSuggestion>> _future;
+  late List<FridgeItem> _fridge = widget.fridge;
+  StreamSubscription<List<FridgeItem>>? _watch;
   @override
   void initState() {
     super.initState();
     _future = _load();
+    // Cooking a matched recipe can use up stock, so the list follows the fridge.
+    _watch = context.read<KitchenRepository?>()!.watchFridge().listen((items) {
+      if (_stock(items) == _stock(_fridge)) return;
+      setState(() {
+        _fridge = items;
+        _future = _load();
+      });
+    }, onError: (_) {});
   }
+
+  @override
+  void dispose() {
+    _watch?.cancel();
+    super.dispose();
+  }
+
+  String _stock(List<FridgeItem> items) =>
+      [for (final item in items) '${item.id}:${item.amount}'].join(',');
 
   /// Ranked like QuickRecipe AI's answers from the fridge, so both show the
   /// same recipes first.
@@ -31,7 +52,7 @@ class _RecipeMatchesScreenState extends State<RecipeMatchesScreen> {
     final substitutes = SubstituteEntry.parse(
       await rootBundle.loadString('assets/ai/substitutes.json', cache: false),
     );
-    return fridgeSuggestions(recipes, widget.fridge, substitutes);
+    return fridgeSuggestions(recipes, _fridge, substitutes);
   }
 
   void _reload() => setState(() {

@@ -31,6 +31,17 @@ class FakeKitchen implements KitchenRepository {
   bool fail = false;
   Completer<void>? pendingSave;
   final processedOperations = <String>{};
+  final _changes = StreamController<void>.broadcast();
+  void _changed() => _changes.add(null);
+
+  @override
+  Stream<List<FridgeItem>> watchFridge() async* {
+    yield await fridge();
+    await for (final _ in _changes.stream) {
+      yield List.of(items);
+    }
+  }
+
   @override
   Future<void> useStock(String operationId, List<StockUse> usages) async {
     if (fail) throw StateError('Offline');
@@ -55,6 +66,7 @@ class FakeKitchen implements KitchenRepository {
         )
         .toList();
     processedOperations.add(operationId);
+    _changed();
   }
 
   @override
@@ -82,6 +94,7 @@ class FakeKitchen implements KitchenRepository {
     if (fail) throw StateError('Offline');
     items.removeWhere((old) => old.id == item.id);
     items.add(item);
+    _changed();
   }
 
   @override
@@ -99,7 +112,10 @@ class FakeKitchen implements KitchenRepository {
   @override
   Future<void> delete(String module, String id) async {
     if (fail) throw StateError('Offline');
-    if (module == 'fridge') items.removeWhere((item) => item.id == id);
+    if (module == 'fridge') {
+      items.removeWhere((item) => item.id == id);
+      _changed();
+    }
     if (module == 'collections') folders.removeWhere((item) => item.id == id);
   }
 }

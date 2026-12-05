@@ -16,18 +16,18 @@ class FridgeScreen extends StatefulWidget {
 
 class _FridgeScreenState extends State<FridgeScreen> {
   late KitchenRepository _repo;
-  late Future<List<FridgeItem>> _future;
+  late Stream<List<FridgeItem>> _fridge;
   String? _group;
   final Set<String> _deleting = {};
   @override
   void initState() {
     super.initState();
     _repo = context.read<KitchenRepository?>()!;
-    _future = _repo.fridge();
+    _fridge = _repo.watchFridge();
   }
 
   void _reload() => setState(() {
-    _future = _repo.fridge();
+    _fridge = _repo.watchFridge();
   });
   Future<void> _edit([FridgeItem? item]) async {
     final saved = await Navigator.push<bool>(
@@ -35,7 +35,6 @@ class _FridgeScreenState extends State<FridgeScreen> {
       MaterialPageRoute(builder: (_) => FridgeFormScreen(item: item)),
     );
     if (saved == true && mounted) {
-      _reload();
       showMessage(context, 'Ingredient saved to your fridge.');
     }
   }
@@ -46,10 +45,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
     setState(() => _deleting.add(item.id));
     try {
       await _repo.delete('fridge', item.id);
-      if (mounted) {
-        _reload();
-        showMessage(context, 'Ingredient deleted.');
-      }
+      if (mounted) showMessage(context, 'Ingredient deleted.');
     } catch (error) {
       if (mounted) showMessage(context, messageFor(error));
     } finally {
@@ -63,7 +59,6 @@ class _FridgeScreenState extends State<FridgeScreen> {
       MaterialPageRoute(builder: (_) => const UseIngredientsScreen()),
     );
     if (saved == true && mounted) {
-      _reload();
       showMessage(context, 'Stock updated.');
     }
   }
@@ -89,14 +84,11 @@ class _FridgeScreenState extends State<FridgeScreen> {
         ),
       ],
     ),
-    body: LoadPanel(
-      future: _future,
+    body: StreamPanel(
+      stream: _fridge,
       retry: _reload,
       builder: (items) => RefreshIndicator(
-        onRefresh: () async {
-          _reload();
-          await _future;
-        },
+        onRefresh: () async => _reload(),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
           physics: const AlwaysScrollableScrollPhysics(),

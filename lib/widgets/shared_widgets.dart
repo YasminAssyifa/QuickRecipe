@@ -15,8 +15,10 @@ void showMessage(
   String message, {
   bool isError = false,
 }) =>
+    // A new message replaces the previous one instead of waiting behind it.
     ScaffoldMessenger.of(context)
-        .showSnackBar(messageSnackBar(message, isError: isError));
+      ..hideCurrentSnackBar()
+      ..showSnackBar(messageSnackBar(message, isError: isError));
 
 /// The app's message style, for showing a message after the screen that
 /// asked for it has closed.
@@ -306,6 +308,45 @@ class LoadPanel<T> extends StatelessWidget {
             action: 'Try again',
             onAction: retry,
             icon: Icons.wifi_off,
+          ),
+        );
+      }
+      return builder(snapshot.data as T);
+    },
+  );
+}
+
+/// [LoadPanel] for data that keeps updating, such as the fridge.
+class StreamPanel<T> extends StatelessWidget {
+  const StreamPanel({
+    super.key,
+    required this.stream,
+    required this.retry,
+    required this.builder,
+  });
+  final Stream<T> stream;
+  final VoidCallback retry;
+  final Widget Function(T) builder;
+  @override
+  Widget build(BuildContext context) => StreamBuilder<T>(
+    stream: stream,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return SingleChildScrollView(
+          child: FeedbackPanel(
+            title: 'Unable to load',
+            message: messageFor(snapshot.error!),
+            action: 'Try again',
+            onAction: retry,
+            icon: Icons.wifi_off,
+          ),
+        );
+      }
+      if (!snapshot.hasData) {
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.all(32),
+            child: CircularProgressIndicator(),
           ),
         );
       }

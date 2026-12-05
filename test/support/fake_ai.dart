@@ -45,4 +45,16 @@ class FakeAi implements AiRepository {
 
   @override
   Future<void> clear() async => saved.clear();
+
+  @override
+  Future<List<RecipeSuggestion>> cards(List<SavedCard> saved) async => [
+    for (final card in saved)
+      for (final known in recipes)
+        if (known.recipe.id == card.recipeId)
+          RecipeSuggestion(
+            known.recipe,
+            available: card.available,
+            missing: card.missing,
+          ),
+  ];
 }

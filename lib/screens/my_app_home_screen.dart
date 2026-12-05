@@ -1,6 +1,7 @@
 import 'package:quick_recipe/widgets/shared_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:quick_recipe/utils/constants.dart';
+import 'package:quick_recipe/utils/recipe_rows.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:quick_recipe/widgets/banner.dart';
 import 'package:quick_recipe/widgets/food_items_display.dart';
@@ -145,29 +146,17 @@ class _MyAppHomeScreenState extends State<MyAppHomeScreen> {
                     int? number(Object? value) => int.tryParse(
                       RegExp(r'\d+').stringMatch('${value ?? ''}') ?? '',
                     );
-                    final quick =
-                        recipes
-                            .where(
-                              (doc) =>
-                                  (number(data(doc)['time']) ?? 9999) <= 30,
-                            )
-                            .toList()
-                          ..sort(
-                            (a, b) => number(data(a)['time'])!.compareTo(
-                              number(data(b)['time'])!,
-                            ),
-                          );
-                    final budget = recipes
-                        .where((doc) => tagged(doc, 'hemat'))
-                        .toList();
-                    final light = recipes
-                        .where(
-                          (doc) => (number(data(doc)['cal']) ?? 9999) <= 400,
-                        )
-                        .toList();
-                    final vegetarian = recipes
-                        .where((doc) => tagged(doc, 'vegetarian'))
-                        .toList();
+                    final rows = spreadRows<DocumentSnapshot>(
+                      recipes,
+                      [
+                        (doc) => (number(data(doc)['time']) ?? 9999) <= 30,
+                        (doc) => tagged(doc, 'hemat'),
+                        (doc) => (number(data(doc)['cal']) ?? 9999) <= 400,
+                        (doc) => tagged(doc, 'vegetarian'),
+                      ],
+                      seed: homeShuffleSeed,
+                    );
+                    final [quick, budget, light, vegetarian] = rows;
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

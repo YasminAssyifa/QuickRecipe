@@ -97,7 +97,7 @@ class _AdminRecipeListScreenState extends State<AdminRecipeListScreen> {
       showMessage(context, 'Recipe deleted.');
       _reload();
     } catch (error) {
-      if (mounted) showMessage(context, messageFor(error));
+      if (mounted) showMessage(context, messageFor(error), isError: true);
     } finally {
       if (mounted) setState(() => _deleting.remove(recipe.id));
     }

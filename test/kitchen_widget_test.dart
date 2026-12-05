@@ -116,7 +116,7 @@ void main() {
       contains('low-calorie meal'),
     );
     expect(
-      tester.getRect(find.byType(DropdownButtonFormField<String>)).bottom,
+      tester.getRect(find.byType(FormField<String>)).bottom,
       lessThan(tester.getRect(input).top),
     );
     await tester.enterText(input, 'My own dinner idea');
@@ -159,6 +159,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RecipeMatchCard), findsNothing);
     expect(ai.saved.map((e) => e.answer), everyElement('Try an omelette.'));
+  });
+
+  testWidgets('AI cards come back after leaving and reopening AI', (
+    tester,
+  ) async {
+    final ai = FakeAi()
+      ..recipes = [
+        RecipeSuggestion(TestRecipe('r1', {'name': 'Tempe Orek'})),
+        RecipeSuggestion(
+          TestRecipe('r2', {'name': 'Egg rice'}),
+          available: const ['Egg'],
+          missing: const ['Cooked rice'],
+        ),
+      ];
+    await tester.pumpWidget(aiHost(ai));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'resep tempe');
+    await tester.tap(find.byTooltip('Send message'));
+    await tester.pumpAndSettle();
+    expect(ai.saved.single.toMap()['recipes'], [
+      {'id': 'r1'},
+      {
+        'id': 'r2',
+        'available': ['Egg'],
+        'missing': ['Cooked rice'],
+      },
+    ]);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(aiHost(ai));
+    await tester.pumpAndSettle();
+    expect(find.byType(RecipeMatchCard), findsNWidgets(2));
+    expect(find.text('Available: Egg'), findsOneWidget);
+    expect(find.text('Still needed: Cooked rice'), findsOneWidget);
   });
   testWidgets(
     'Use ingredients validates, cancels and deducts confirmed stock',
@@ -376,9 +409,25 @@ void main() {
     expect(repo.folders, isEmpty);
     expect(repo.catalog, hasLength(1));
   });
+  testWidgets('Fridge shows stock used elsewhere without reopening', (
+    tester,
+  ) async {
+    final repo = FakeKitchen()..items = [sample()];
+    await tester.pumpWidget(host(repo, const FridgeScreen()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 pcs'), findsOneWidget);
+    await repo.useStock('cooked', const [
+      StockUse(itemId: 'egg', amount: 1, unit: 'pcs'),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 pcs'), findsOneWidget);
+  });
   testWidgets('Recipe matches show missing ingredients', (tester) async {
     await tester.pumpWidget(
-      host(FakeKitchen(), RecipeMatchesScreen(fridge: [sample()])),
+      host(
+        FakeKitchen()..items = [sample()],
+        RecipeMatchesScreen(fridge: [sample()]),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Available: Egg'), findsOneWidget);
@@ -394,7 +443,14 @@ void main() {
       unit: 'pcs',
       categoryId: 'other',
     );
+    final fridge = [
+      item('Pisang'),
+      item('Gula merah'),
+      item('Susu'),
+      item('Telur'),
+    ];
     final repo = FakeKitchen()
+      ..items = fridge
       ..catalog = [
         TestRecipe('rice', {
           'name': 'Egg rice',
@@ -408,9 +464,7 @@ void main() {
     await tester.pumpWidget(
       host(
         repo,
-        RecipeMatchesScreen(
-          fridge: [item('Pisang'), item('Gula merah'), item('Susu'), item('Telur')],
-        ),
+        RecipeMatchesScreen(fridge: fridge),
       ),
     );
     await tester.pumpAndSettle();

@@ -44,7 +44,7 @@ Finder field(String label) => find.widgetWithText(TextFormField, label);
 
 Future<void> fillValidRecipe(WidgetTester tester) async {
   await tester.enterText(field('Recipe Name'), 'Tempe Orek');
-  await tester.tap(find.byType(DropdownButtonFormField<String>));
+  await tester.tap(find.text('Select category'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Dinner').last);
   await tester.pumpAndSettle();

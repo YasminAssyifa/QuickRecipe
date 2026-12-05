@@ -134,25 +134,87 @@ class _AdminAddRecipeScreenState extends State<AdminAddRecipeScreen> {
     super.dispose();
   }
 
-  // Input decoration
-  InputDecoration _inputDecoration(String label) {
-    return InputDecoration(
-      labelText: label,
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: kprimaryColor, width: 1.5),
-      ),
+  // Category picker in the same popup style as the fridge ingredient group.
+  Widget _buildCategoryField(List<String> categories) {
+    return FormField<String>(
+      initialValue: selectedCategory,
+      validator: (value) {
+        if (value == null) {
+          return 'Please select a category.';
+        }
+        return null;
+      },
+      builder: (FormFieldState<String> state) {
+        final selectedValue = state.value;
+
+        return InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: _saving
+              ? null
+              : () async {
+                  final RenderBox button =
+                      state.context.findRenderObject() as RenderBox;
+
+                  final RenderBox overlay =
+                      Overlay.of(context).context.findRenderObject()
+                          as RenderBox;
+
+                  final position = RelativeRect.fromRect(
+                    Rect.fromPoints(
+                      button.localToGlobal(Offset.zero, ancestor: overlay),
+                      button.localToGlobal(
+                        button.size.bottomRight(Offset.zero),
+                        ancestor: overlay,
+                      ),
+                    ),
+                    Offset.zero & overlay.size,
+                  );
+
+                  final value = await showMenu<String>(
+                    context: context,
+                    position: position,
+                    constraints: BoxConstraints(
+                      minWidth: button.size.width,
+                      maxWidth: button.size.width,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    color: Colors.white,
+                    elevation: 8,
+                    items: categories.map((category) {
+                      return PopupMenuItem<String>(
+                        value: category,
+                        child: Text(
+                          category,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      );
+                    }).toList(),
+                  );
+
+                  if (value != null) {
+                    state.didChange(value);
+
+                    setState(() {
+                      selectedCategory = value;
+                    });
+                  }
+                },
+          child: InputDecorator(
+            decoration: fieldStyle('Category').copyWith(
+              errorText: state.errorText,
+              suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
+            ),
+            isEmpty: selectedValue == null,
+            child: Text(
+              selectedValue ?? 'Select category',
+              style: const TextStyle(fontSize: 14, color: Colors.black87),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -169,7 +231,7 @@ class _AdminAddRecipeScreenState extends State<AdminAddRecipeScreen> {
       controller: controller,
       maxLines: maxLines,
       keyboardType: keyboardType,
-      decoration: _inputDecoration(label).copyWith(hintText: hint),
+      decoration: fieldStyle(label, hint: hint),
       validator:
           validator ??
           (value) {
@@ -342,7 +404,11 @@ class _AdminAddRecipeScreenState extends State<AdminAddRecipeScreen> {
     try {
       if (await repo.imageInUse(draft.image, exceptId: widget.recipe?.id)) {
         if (mounted) {
-          showMessage(context, 'Another recipe already uses this image URL.');
+          showMessage(
+            context,
+            'Another recipe already uses this image URL.',
+            isError: true,
+          );
         }
         return;
       }
@@ -355,10 +421,10 @@ class _AdminAddRecipeScreenState extends State<AdminAddRecipeScreen> {
       final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context, true);
       messenger.showSnackBar(
-        SnackBar(content: Text(_editing ? 'Recipe updated.' : 'Recipe added.')),
+        messageSnackBar(_editing ? 'Recipe updated.' : 'Recipe added.'),
       );
     } catch (error) {
-      if (mounted) showMessage(context, messageFor(error));
+      if (mounted) showMessage(context, messageFor(error), isError: true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -410,29 +476,7 @@ class _AdminAddRecipeScreenState extends State<AdminAddRecipeScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Category dropdown
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedCategory,
-                    decoration: _inputDecoration('Category'),
-                    hint: const Text('Select category'),
-                    items: categories.map((category) {
-                      return DropdownMenuItem(
-                        value: category,
-                        child: Text(category),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      setState(() {
-                        selectedCategory = value;
-                      });
-                    },
-                    validator: (value) {
-                      if (value == null) {
-                        return 'Please select a category.';
-                      }
-                      return null;
-                    },
-                  ),
+                  _buildCategoryField(categories),
                   const SizedBox(height: 16),
 
                   // Image URL
@@ -571,34 +615,10 @@ class _AdminAddRecipeScreenState extends State<AdminAddRecipeScreen> {
                   ),
                   const SizedBox(height: 28),
 
-                  // Save button
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _saving ? null : _saveRecipe,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: kprimaryColor,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: _saving
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text(
-                              'Save Recipe',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                    ),
+                  PrimaryAction(
+                    label: 'Save Recipe',
+                    busy: _saving,
+                    onPressed: _saveRecipe,
                   ),
                   const SizedBox(height: 20),
                 ],
