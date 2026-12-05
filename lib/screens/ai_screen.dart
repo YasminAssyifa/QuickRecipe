@@ -186,12 +186,19 @@ class _AiScreenState extends State<AiScreen> {
     });
     try {
       final history = await repo.history();
+      var cards = const <RecipeSuggestion>[];
+      if (history.isNotEmpty) {
+        // The chat still opens if the old cards cannot be loaded.
+        try {
+          cards = await repo.cards(history.last.recipes);
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
         _messages
           ..clear()
           ..addAll(history.expand((exchange) => exchange.messages));
-        _cards = const [];
+        _cards = cards;
         _loading = false;
       });
       _scrollToEnd();
@@ -268,6 +275,7 @@ class _AiScreenState extends State<AiScreen> {
             id: repo.newId(),
             question: question,
             answer: answer.text,
+            recipes: [for (final card in answer.recipes) SavedCard.of(card)],
           ),
         );
       } catch (_) {

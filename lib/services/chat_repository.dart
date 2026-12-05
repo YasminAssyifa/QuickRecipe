@@ -14,19 +14,60 @@ class ChatExchange {
     required this.id,
     required this.question,
     required this.answer,
+    this.recipes = const [],
   });
   final String id, question, answer;
+
+  /// Recipe cards shown under the answer.
+  final List<SavedCard> recipes;
   List<ChatMessage> get messages => [
     ChatMessage(fromUser: true, text: question),
     ChatMessage(fromUser: false, text: answer),
   ];
-  Map<String, dynamic> toMap() => {'question': question, 'answer': answer};
+  Map<String, dynamic> toMap() => {
+    'question': question,
+    'answer': answer,
+    if (recipes.isNotEmpty)
+      'recipes': [for (final card in recipes) card.toMap()],
+  };
   factory ChatExchange.fromMap(String id, Map<String, dynamic> data) =>
       ChatExchange(
         id: id,
         question: data['question'] as String? ?? '',
         answer: data['answer'] as String? ?? '',
+        recipes: [
+          for (final card in (data['recipes'] as List?) ?? const [])
+            if (card is Map) SavedCard.fromMap(Map<String, dynamic>.from(card)),
+        ],
       );
+}
+
+/// A recipe card as stored with a chat answer: the recipe id plus the fridge
+/// ingredients it showed at the time.
+class SavedCard {
+  const SavedCard(
+    this.recipeId, {
+    this.available = const [],
+    this.missing = const [],
+  });
+  SavedCard.of(RecipeSuggestion card)
+    : this(card.recipe.id, available: card.available, missing: card.missing);
+  factory SavedCard.fromMap(Map<String, dynamic> data) => SavedCard(
+    '${data['id'] ?? ''}',
+    available: [
+      for (final name in (data['available'] as List?) ?? const []) '$name',
+    ],
+    missing: [
+      for (final name in (data['missing'] as List?) ?? const []) '$name',
+    ],
+  );
+  final String recipeId;
+  final List<String> available, missing;
+  Map<String, dynamic> toMap() => {
+    'id': recipeId,
+    if (available.isNotEmpty) 'available': available,
+    if (missing.isNotEmpty) 'missing': missing,
+  };
 }
 
 /// Filter chosen in the "Meal preference" menu. It stays active for every
@@ -75,10 +116,13 @@ abstract class AiRepository {
   });
   Future<void> save(ChatExchange exchange);
   Future<void> clear();
+
+  /// Loads the recipes behind saved cards, skipping recipes deleted since.
+  Future<List<RecipeSuggestion>> cards(List<SavedCard> saved);
 }
 
-/// Stores the chat in users/{uid}/aiChats. Only the question and the answer
-/// text are saved, so recipe cards appear for the latest answer only.
+/// Stores the chat in users/{uid}/aiChats. Each answer keeps its recipe card
+/// ids, so the latest cards come back when the chat is opened again.
 abstract class FirestoreChatRepository implements AiRepository {
   FirestoreChatRepository(this.uid);
   final String uid;
@@ -116,5 +160,22 @@ abstract class FirestoreChatRepository implements AiRepository {
       }
       await batch.commit();
     }
+  }
+
+  @override
+  Future<List<RecipeSuggestion>> cards(List<SavedCard> saved) async {
+    final recipes = _db.collection('Complete-Flutter-App');
+    final docs = await Future.wait([
+      for (final card in saved) recipes.doc(card.recipeId).get(),
+    ]);
+    return [
+      for (var i = 0; i < saved.length; i++)
+        if (docs[i].exists)
+          RecipeSuggestion(
+            docs[i],
+            available: saved[i].available,
+            missing: saved[i].missing,
+          ),
+    ];
   }
 }
