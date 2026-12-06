@@ -27,6 +27,8 @@
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>UIApplicationSceneManifest</key>
+		<key>NSPhotoLibraryUsageDescription</key>
+        <string>This app needs access to your photo library to select recipe images.</string>
 		<dict>
 			<key>UIApplicationSupportsMultipleScenes</key>
 			<false/>

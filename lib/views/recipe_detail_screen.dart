@@ -9,6 +9,7 @@ import 'package:quick_recipe/Utils/constants.dart';
 import 'package:quick_recipe/Widgets/my_icon_button.dart';
 import 'package:quick_recipe/Widgets/quantity_increment_decrement.dart';
 import 'package:quick_recipe/views/step_screen.dart';
+import 'package:quick_recipe/Utils/recipe_image.dart';
 
 class RecipeDetailScreen extends StatefulWidget {
   final DocumentSnapshot<Object?> documentSnapshot;
@@ -76,7 +77,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                 decoration: BoxDecoration(
                   image: DecorationImage(
                     fit: BoxFit.cover,
-                    image: NetworkImage(widget.documentSnapshot['image']),
+                    image: recipeImage(
+                      widget.documentSnapshot['image'].toString(),
+                    ),
                   ),
                 ),
               ),
@@ -393,6 +396,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     );
   }
 
+  @override
   void dispose() {
     _scrollController.dispose();
     super.dispose();

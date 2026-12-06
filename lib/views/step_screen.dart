@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:quick_recipe/Utils/constants.dart';
 import 'package:quick_recipe/Widgets/my_icon_button.dart';
+import 'package:quick_recipe/Utils/recipe_image.dart';
 
 class StepScreen extends StatefulWidget {
   final DocumentSnapshot documentSnapshot;
@@ -55,7 +56,9 @@ class _StepScreenState extends State<StepScreen> {
                 decoration: BoxDecoration(
                   image: DecorationImage(
                     fit: BoxFit.cover,
-                    image: NetworkImage(widget.documentSnapshot['image']),
+                    image: recipeImage(
+                      widget.documentSnapshot['image'].toString(),
+                    ),
                   ),
                 ),
               ),

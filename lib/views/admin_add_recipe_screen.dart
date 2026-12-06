@@ -1,5 +1,8 @@
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:quick_recipe/Utils/constants.dart';
 
 class AdminAddRecipeScreen extends StatefulWidget {
@@ -57,6 +60,65 @@ class _AdminAddRecipeScreenState
     super.dispose();
   }
 
+  // Pick and compress image from gallery
+  Future<void> _pickImage() async {
+    try {
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 600,
+        imageQuality: 60,
+      );
+
+      if (file == null) return;
+
+      final bytes = await file.readAsBytes();
+
+      // Maximum image size: 300 KB
+      if (bytes.length > 300 * 1024) {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Image size must not exceed 300 KB. Please choose a smaller photo.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      // Determine image MIME type
+      final extension = file.name.split('.').last.toLowerCase();
+
+      final mimeType = file.mimeType ??
+          switch (extension) {
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            'gif' => 'image/gif',
+            'heic' => 'image/heic',
+            _ => 'image/jpeg',
+          };
+
+      // Convert image to Base64 data URL
+      final base64Image =
+          'data:$mimeType;base64,${base64Encode(bytes)}';
+
+      _imageController.text = base64Image;
+
+      if (mounted) {
+        setState(() {});
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to select image: $e'),
+        ),
+      );
+    }
+  }
+
   // Input decoration
   InputDecoration _inputDecoration(String label) {
     return InputDecoration(
@@ -95,6 +157,7 @@ class _AdminAddRecipeScreenState
     int maxLines = 1,
     TextInputType keyboardType = TextInputType.text,
     String? Function(String?)? validator,
+    VoidCallback? onChanged,
   }) {
     return TextFormField(
       controller: controller,
@@ -103,6 +166,9 @@ class _AdminAddRecipeScreenState
       decoration: _inputDecoration(label).copyWith(
         hintText: hint,
       ),
+      onChanged: onChanged == null
+          ? null
+          : (_) => onChanged(),
       validator: validator ??
               (value) {
             if (value == null || value.trim().isEmpty) {
@@ -132,22 +198,121 @@ class _AdminAddRecipeScreenState
     return null;
   }
 
-  // Validate image URL
+  // Validate image URL or Base64 image
   String? _validateImage(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Image URL is required';
+      return 'Image URL or photo is required';
     }
 
-    final uri = Uri.tryParse(value.trim());
+    final image = value.trim();
+
+    // Accept Base64 image data URL
+    if (image.startsWith('data:image/')) {
+      final commaIndex = image.indexOf(',');
+
+      if (commaIndex == -1 || commaIndex == image.length - 1) {
+        return 'Invalid Base64 image';
+      }
+
+      try {
+        base64Decode(image.substring(commaIndex + 1));
+        return null;
+      } catch (_) {
+        return 'Invalid Base64 image';
+      }
+    }
+
+    // URL length limit
+    if (image.length > 500) {
+      return 'Image URL must not exceed 500 characters';
+    }
+
+    final uri = Uri.tryParse(image);
 
     if (uri == null ||
-        !uri.hasScheme ||
         !(uri.scheme == 'http' || uri.scheme == 'https') ||
         uri.host.isEmpty) {
       return 'Please enter a valid image URL';
     }
 
     return null;
+  }
+
+  // Image preview
+  Widget _buildImagePreview() {
+    final image = _imageController.text.trim();
+
+    if (image.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    Widget preview;
+
+    if (image.startsWith('data:image/')) {
+      try {
+        final base64String = image.split(',').last;
+        final bytes = base64Decode(base64String);
+
+        preview = Image.memory(
+          bytes,
+          width: double.infinity,
+          height: 180,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return _imageErrorPlaceholder();
+          },
+        );
+      } catch (_) {
+        return const SizedBox.shrink();
+      }
+    } else {
+      final uri = Uri.tryParse(image);
+
+      if (uri == null ||
+          !(uri.scheme == 'http' || uri.scheme == 'https') ||
+          uri.host.isEmpty) {
+        return const SizedBox.shrink();
+      }
+
+      preview = Image.network(
+        image,
+        width: double.infinity,
+        height: 180,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return _imageErrorPlaceholder();
+        },
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: preview,
+      ),
+    );
+  }
+
+  Widget _imageErrorPlaceholder() {
+    return Container(
+      width: double.infinity,
+      height: 180,
+      color: Colors.grey.shade200,
+      alignment: Alignment.center,
+      child: const Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.broken_image_outlined,
+            size: 36,
+            color: Colors.grey,
+          ),
+          SizedBox(height: 8),
+          Text('Unable to load image'),
+        ],
+      ),
+    );
   }
 
   // Convert multiline input into a list
@@ -319,7 +484,7 @@ class _AdminAddRecipeScreenState
 
               // Category dropdown
               DropdownButtonFormField<String>(
-                value: selectedCategory,
+                initialValue: selectedCategory,
                 decoration: _inputDecoration('Category'),
                 hint: const Text('Select category'),
                 items: categories.map((category) {
@@ -342,13 +507,31 @@ class _AdminAddRecipeScreenState
               ),
               const SizedBox(height: 16),
 
-              // Image URL
+              // Image URL field
               _buildTextField(
                 label: 'Image',
                 controller: _imageController,
-                hint: 'Enter image URL',
+                hint: 'Enter image URL or choose a photo',
                 validator: _validateImage,
+                onChanged: () {
+                  setState(() {});
+                },
               ),
+
+              const SizedBox(height: 10),
+
+              // Choose photo button
+              OutlinedButton.icon(
+                onPressed: _pickImage,
+                icon: const Icon(
+                  Icons.photo_library_outlined,
+                ),
+                label: const Text('Choose photo'),
+              ),
+
+              // Image preview
+              _buildImagePreview(),
+
               const SizedBox(height: 16),
 
               // Calories and cooking time

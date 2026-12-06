@@ -6,6 +6,7 @@ import 'package:iconsax/iconsax.dart';
 import 'package:quick_recipe/Provider/favorite_provider.dart';
 import 'package:quick_recipe/Utils/constants.dart';
 import 'package:quick_recipe/views/recipe_detail_screen.dart';
+import 'package:quick_recipe/Utils/recipe_image.dart';
 
 class FavoriteScreen extends StatefulWidget {
   const FavoriteScreen({super.key});
@@ -104,8 +105,8 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
                                           BorderRadius.circular(20),
                                       image: DecorationImage(
                                         fit: BoxFit.cover,
-                                        image: NetworkImage(
-                                          favoriteItem['image'],
+                                        image: recipeImage(
+                                          favoriteItem['image'].toString(),
                                         ),
                                       ),
                                     ),

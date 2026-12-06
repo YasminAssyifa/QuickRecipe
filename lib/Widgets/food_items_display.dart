@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:quick_recipe/Provider/favorite_provider.dart';
 import 'package:quick_recipe/views/recipe_detail_screen.dart';
+import 'package:quick_recipe/Utils/recipe_image.dart';
 
 class FoodItemsDisplay extends StatelessWidget {
   final DocumentSnapshot<Object?> documentSnapshot;
@@ -40,7 +41,9 @@ class FoodItemsDisplay extends StatelessWidget {
                       borderRadius: BorderRadius.circular(15),
                       image: DecorationImage(
                         fit: BoxFit.cover,
-                        image: NetworkImage(documentSnapshot['image']),
+                        image: recipeImage(
+                          documentSnapshot['image'].toString(),
+                        ),
                       ),
                     ),
                   ),
