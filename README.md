@@ -51,4 +51,4 @@ Resep ditambah, diubah, dan dihapus oleh akun admin lewat dashboard (Manage reci
 
 ## Release
 - Versi: 1.0.0
-- APK release: [GitHub Release / Google Drive link]
+- APK release: https://github.com/YasminAssyifa/QuickRecipe/releases/download/v1.0.0/app-release.apk
