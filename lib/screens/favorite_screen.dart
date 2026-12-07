@@ -27,23 +27,33 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
     return Scaffold(
       backgroundColor: kbackgroundColor,
       appBar: AppBar(
+        toolbarHeight: 65,
         backgroundColor: kbackgroundColor,
-        centerTitle: true,
-        actions: [IconButton(tooltip: 'Recipe collections', icon: const Icon(Icons.folder_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CollectionsScreen())))],
-        // actions: [
-        //   MyIconButton(
-        //     icon: Iconsax.folder,
-        //     pressed: () {
-        //       Navigator.push(
-        //         context,
-        //         MaterialPageRoute(builder: (_) => const CollectionsScreen()),
-        //       );
-        //     },
-        //   ),
-        // ],
-        title: const Text(
-          "Favorites",
-          style: TextStyle(fontWeight: FontWeight.bold),
+        automaticallyImplyLeading: false,
+        elevation: 0,
+        title: Row(
+          children: [
+            Opacity(
+              opacity: 0,
+              child: MyIconButton(
+                icon: Icons.arrow_back_ios_new,
+                pressed: () {},
+              ),
+            ),
+            const Spacer(),
+            const Text(
+              "Favorites",
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const Spacer(),
+            MyIconButton(
+              icon: Icons.folder_outlined,
+              pressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const CollectionsScreen()),
+              ),
+            ),
+          ],
         ),
       ),
       body: provider.loading
@@ -62,10 +72,14 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
               ),
             )
           : favoriteItems.isEmpty
-          ? const Center(
-              child: Text(
-                "No Favorites yet. Tap a recipe’s heart to save it.",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ? const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20.0),
+              child: Center(
+                child: Text(
+                  "No favorites.\nTap a recipe’s heart to save it.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
               ),
             )
           : ListView.builder(
@@ -254,7 +268,7 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
                                 showMessage(
                                   this.context,
                                   provider.error ?? 'Favorite removed.',
-                                  isError: provider.error != null,
+                                  isError: true,
                                 );
                               }
                             },
