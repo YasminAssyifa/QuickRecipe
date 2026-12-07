@@ -4,12 +4,12 @@ Banyak orang, terutama yang memasak untuk diri sendiri, sering bingung menentuka
 
 ## Fitur
 
-- **Akun**: daftar dengan nama, username, email, dan password, lalu masuk memakai email atau username. Lupa password dikirimi email reset. Ada dua peran: **user** masuk ke aplikasi utama, **admin** masuk ke halaman admin. Profil menyediakan edit nama, Sign Out, dan hapus akun beserta seluruh datanya.
+- **Akun**: daftar dengan nama, username, email, dan password, lalu masuk memakai email atau username. Lupa password dikirimi email reset. Ada dua peran: **user** masuk ke aplikasi utama, **admin** masuk ke halaman admin. Profil menyediakan edit nama, sign out, dan hapus akun beserta seluruh datanya.
 - **Home, pencarian, kategori, detail resep**: baris Quick & Easy (maksimal 30 menit), Budget-friendly, Light meals (maksimal 400 Cal), dan Vegetarian mengikuti kategori yang dipilih. Pencarian mencakup nama resep dan nama bahan di semua kategori. Detail resep menampilkan tag dan alergen, mengatur jumlah porsi, dan memandu langkah memasak satu per satu.
-- **Favorite**: simpan resep favorit per pengguna.
-- **Fridge**: tambah, ubah, dan hapus bahan (nama, jumlah, satuan, kelompok, catatan), dengan filter per kelompok. Tombol **Use ingredients** memilih beberapa bahan dan mengurangi stok setelah konfirmasi. Stok nol tampil sebagai *Out of stock*.
-- **Find recipes**: mencocokkan bahan yang stoknya lebih dari nol dengan resep, termasuk beberapa alias Indonesia/Inggris, dan menampilkan bahan yang tersedia dan yang kurang.
-- **Koleksi**: kelompokkan resep ke folder bernama lewat ikon folder di Favorite/Fridge. Satu resep bisa masuk beberapa koleksi, dan menghapus koleksi tidak menghapus resep.
+- **Favorite**: memungkinkan pengguna untuk menyimpan resep favorit mereka dan mengelolanya pada halaman favorite.
+- **Fridge**: pengguna dapat menambah, mengubah, dan menghapus bahan (nama, jumlah, satuan, kelompok, catatan), dengan filter per kelompok. Tombol **Use ingredients** memilih beberapa bahan dan mengurangi stok setelah konfirmasi. Stok nol tampil sebagai *Out of stock*.
+- **Find recipes**: mencocokkan bahan yang stoknya lebih dari nol dengan resep, termasuk beberapa alias Indonesia/Inggris, dan menampilkan bahan yang tersedia dan yang kurang. mencari resep berdasarkan nama juga tersedia pada search bar di halaman utama aplikasi.
+- **Koleksi**: pengguna dapat membuat koleksi resep ke folder bernama lewat ikon folder di Favorite/Fridge. Satu resep bisa masuk beberapa koleksi, dan menghapus koleksi tidak menghapus resep.
 - **QuickRecipe AI**: tombol logo bulat yang bisa digeser membuka chat untuk mencari resep, memakai isi kulkas, info resep, bahan pengganti, daftar belanja, dan rencana menu. Riwayat chat tersimpan per akun dan bisa dihapus.
 
 ## Tim
