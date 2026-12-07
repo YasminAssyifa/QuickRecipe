@@ -29,38 +29,6 @@ Banyak orang, terutama yang memasak untuk diri sendiri, sering bingung menentuka
 
 Akun baru selalu berperan **user**. Peran admin diberikan lewat Firebase Console dengan mengubah field `role` menjadi `admin` pada dokumen `users/{uid}`.
 
-## Menjalankan aplikasi
-
-Membutuhkan Flutter (Dart ^3.13.2) dan Android SDK.
-
-```powershell
-flutter pub get
-flutter run
-```
-
-Pilih perangkat Android dan pastikan terhubung ke internet (untuk Firebase dan gambar resep). Untuk membuat APK yang dibagikan ke penguji:
-
-```powershell
-flutter build apk --release
-```
-
-Hasil: `build/app/outputs/flutter-apk/app-release.apk`. APK debug jauh lebih lambat dan hanya untuk pengembangan.
-
-Konfigurasi Firebase client (`quickrecipe-00`) sudah ada di `android/app/google-services.json` dan `lib/firebase_options.dart`. Jangan menambahkan password, token, atau service-account JSON ke repository.
-
-## Struktur proyek
-
-| Folder | Isi |
-|---|---|
-| `lib/screens` | Semua layar aplikasi, untuk user dan admin |
-| `lib/widgets` | Komponen UI yang dipakai ulang |
-| `lib/providers` | State aplikasi (Provider) |
-| `lib/services` | Akses data Firestore: akun, resep, kulkas, koleksi, dan QuickRecipe AI |
-| `lib/utils` | Konstanta warna |
-| `test/` | Uji unit dan widget |
-| `tools/intent` | Data, skrip latih, dan laporan evaluasi model intent QuickRecipe AI |
-| `firestore.rules` | Aturan akses Firestore |
-
 ## Data (Cloud Firestore)
 
 | Path | Isi |
@@ -81,10 +49,6 @@ Data pengguna hanya bisa diakses oleh UID pemiliknya, sedangkan katalog resep ha
 
 Resep ditambah, diubah, dan dihapus oleh akun admin lewat dashboard (Manage recipes → Recipe List).
 
-## Pengujian
-
-```powershell
-flutter test
-python -m unittest discover -s tools/intent -p "test_*.py"
-flutter analyze --no-fatal-infos
-```
+## Release
+- Versi: 1.0.0
+- APK release: [GitHub Release / Google Drive link]
