@@ -72,10 +72,13 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
         ),
       actions: [
         IconButton(
-          tooltip: 'New collection',
-          onPressed: _edit,
-          icon: const Icon(Icons.add),
-        ),
+            onPressed: _edit,
+            icon: const Icon(
+              Icons.add_circle_outline,
+              color: kprimaryColor,
+              size: 30,
+            ),
+          ),
       ],
     ),
     body: LoadPanel(

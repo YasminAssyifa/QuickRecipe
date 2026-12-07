@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'package:quick_recipe/utils/constants.dart';
 import 'package:quick_recipe/services/kitchen_repository.dart';
+import 'package:quick_recipe/widgets/my_icon_button.dart';
 import 'package:quick_recipe/widgets/shared_widgets.dart';
 import 'package:quick_recipe/screens/collection_screens.dart';
 import 'package:quick_recipe/screens/recipe_matches_screen.dart';
@@ -45,7 +46,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
     setState(() => _deleting.add(item.id));
     try {
       await _repo.delete('fridge', item.id);
-      if (mounted) showMessage(context, 'Ingredient deleted.');
+      if (mounted) showMessage(context, 'Ingredient deleted.', isError: true);
     } catch (error) {
       if (mounted) showMessage(context, messageFor(error));
     } finally {
@@ -67,22 +68,31 @@ class _FridgeScreenState extends State<FridgeScreen> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: kbackgroundColor,
     appBar: AppBar(
+      toolbarHeight: 65,
       backgroundColor: kbackgroundColor,
-      centerTitle: true,
-      title: const Text(
-        "My Fridge",
-        style: TextStyle(fontWeight: FontWeight.bold),
-      ),
-      actions: [
-        IconButton(
-          tooltip: 'Recipe collections',
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const CollectionsScreen()),
+      automaticallyImplyLeading: false,
+      elevation: 0,
+      title: Row(
+        children: [
+          Opacity(
+            opacity: 0,
+            child: MyIconButton(icon: Icons.arrow_back_ios_new, pressed: () {}),
           ),
-          icon: const Icon(Icons.folder_outlined),
-        ),
-      ],
+          const Spacer(),
+          const Text(
+            "My Fridge",
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const Spacer(),
+          MyIconButton(
+            icon: Icons.folder_outlined,
+            pressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const CollectionsScreen()),
+            ),
+          ),
+        ],
+      ),
     ),
     body: StreamPanel(
       stream: _fridge,

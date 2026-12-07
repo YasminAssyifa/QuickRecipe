@@ -22,9 +22,10 @@ class _ViewAllItemsState extends State<ViewAllItems> {
     return Scaffold(
       backgroundColor: kbackgroundColor,
       appBar: AppBar(
+        surfaceTintColor: Colors.transparent,
+        toolbarHeight: 50,
         backgroundColor: kbackgroundColor,
-        automaticallyImplyLeading: false, //removes the appbar back button
-        elevation: 0,
+        automaticallyImplyLeading: false,
         actions: [
           SizedBox(width: 15),
           MyIconButton(
