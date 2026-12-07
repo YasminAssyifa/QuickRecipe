@@ -207,10 +207,16 @@ class _AdminAddRecipeScreenState extends State<AdminAddRecipeScreen> {
               errorText: state.errorText,
               suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
             ),
-            isEmpty: selectedValue == null,
+            isEmpty: false,
             child: Text(
               selectedValue ?? 'Select category',
-              style: const TextStyle(fontSize: 14, color: Colors.black87),
+              style: TextStyle(
+                fontSize: 16,
+                color:
+                    selectedValue == null
+                        ? Colors.grey.shade600
+                        : Colors.black87,
+              ),
             ),
           ),
         );
@@ -218,19 +224,20 @@ class _AdminAddRecipeScreenState extends State<AdminAddRecipeScreen> {
     );
   }
 
-  // Reusable text field
   Widget _buildTextField({
     required String label,
     required TextEditingController controller,
     String? hint,
     int maxLines = 1,
-    TextInputType keyboardType = TextInputType.text,
+    TextInputType? keyboardType,
     String? Function(String?)? validator,
   }) {
     return TextFormField(
       controller: controller,
       maxLines: maxLines,
-      keyboardType: keyboardType,
+      keyboardType:
+          keyboardType ??
+          (maxLines > 1 ? TextInputType.multiline : TextInputType.text),
       decoration: fieldStyle(label, hint: hint),
       validator:
           validator ??
